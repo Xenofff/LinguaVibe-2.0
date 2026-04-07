@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:linguavibe/services/database_service.dart';
-import 'package:linguavibe/screens/reader/reader_screen.dart';
+import 'package:linguavibe/screens/reader/reading_list_screen.dart';
 import 'package:linguavibe/screens/dictionary/dictionary_screen.dart';
 import 'package:linguavibe/screens/flashcards/flashcards_screen.dart';
 import 'package:linguavibe/screens/settings/settings_screen.dart';
@@ -83,7 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => const ReaderScreen(),
+                            builder: (_) => const ReadingListScreen(),
                           ),
                         ).then((_) => _loadStats());
                       },

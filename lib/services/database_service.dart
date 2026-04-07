@@ -1,6 +1,7 @@
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
 import '../models/word_model.dart';
+import '../models/reading_text.dart';
 
 class DatabaseService {
   static DatabaseService? _instance;
@@ -15,7 +16,7 @@ class DatabaseService {
 
       // Проверяем, не открыта ли уже база (важно для горячей перезагрузки)
       final isar = Isar.getInstance() ?? await Isar.open(
-        [WordModelSchema],
+        [WordModelSchema, ReadingTextSchema],
         directory: dir.path,
       );
 
