@@ -1,11 +1,14 @@
 import 'package:isar/isar.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/models/reading_text.dart';
+import 'package:linguavibe/services/web_parser_service.dart';
 
 class TextRepository {
   static final TextRepository _instance = TextRepository._internal();
   factory TextRepository() => _instance;
   TextRepository._internal();
+
+  final _webParserService = WebParserService();
 
   Future<List<ReadingText>> getAllTexts() async {
     final db = await DatabaseService.getInstance();
@@ -34,5 +37,10 @@ class TextRepository {
   Future<int> getTotalTexts() async {
     final db = await DatabaseService.getInstance();
     return await db.isar.readingTexts.count();
+  }
+
+  /// Parse a URL and return extracted title and content
+  Future<Map<String, String>?> parseUrl(String url) async {
+    return await _webParserService.parseUrl(url);
   }
 }

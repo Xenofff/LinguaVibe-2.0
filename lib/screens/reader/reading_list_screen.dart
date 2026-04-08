@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:linguavibe/models/reading_text.dart';
 import 'package:linguavibe/repositories/text_repository.dart';
@@ -32,6 +33,38 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
   }
 
   void _openAddDialog() {
+    // Show CupertinoActionSheet for iOS-style options
+    showCupertinoModalPopup(
+      context: context,
+      builder: (context) => CupertinoActionSheet(
+        title: const Text('Dodaj tekst'),
+        message: const Text('Wybierz sposób dodania tekstu'),
+        actions: [
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(context); // Close the action sheet
+              _showManualEntryDialog(); // Show manual entry dialog
+            },
+            child: const Text('Ręczne wprowadzanie'),
+          ),
+          CupertinoActionSheetAction(
+            onPressed: () {
+              Navigator.pop(context); // Close the action sheet
+              _showUrlImportDialog(); // Show URL import dialog
+            },
+            child: const Text('Importuj z URL'),
+          ),
+        ],
+        cancelButton: CupertinoActionSheetAction(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Anuluj'),
+        ),
+      ),
+    );
+  }
+
+  /// Shows the manual entry dialog (existing functionality)
+  void _showManualEntryDialog() {
     final titleController = TextEditingController();
     final contentController = TextEditingController();
 
@@ -39,6 +72,165 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Dodaj nowy tekst'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleController,
+                decoration: const InputDecoration(
+                  labelText: 'Tytuł',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: contentController,
+                maxLines: 8,
+                decoration: const InputDecoration(
+                  labelText: 'Treść',
+                  border: OutlineInputBorder(),
+                  hintText: 'Wklej tutaj tekst po polsku...',
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Anuluj'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final title = titleController.text.trim();
+              final content = contentController.text.trim();
+              if (title.isEmpty || content.isEmpty) return;
+
+              final text = ReadingText.create(
+                title: title,
+                content: content,
+              );
+              await _repository.saveText(text);
+              if (mounted) {
+                Navigator.pop(context);
+                _loadTexts();
+              }
+            },
+            child: const Text('Zapisz'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shows the URL import dialog
+  Future<void> _showUrlImportDialog() async {
+    final urlController = TextEditingController();
+    bool isLoading = false;
+    String? errorMessage;
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Importuj z URL'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: urlController,
+                decoration: const InputDecoration(
+                  labelText: 'URL artykułu',
+                  hintText: 'https://przyklad.com/artykul',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.url,
+              ),
+              const SizedBox(height: 16),
+              if (errorMessage != null)
+                Text(
+                  errorMessage!,
+                  style: const TextStyle(color: Colors.red),
+                ),
+              if (isLoading)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8.0),
+                  child: SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Anuluj'),
+          ),
+          TextButton(
+            onPressed: isLoading
+                ? null
+                : () async {
+                    final url = urlController.text.trim();
+                    if (url.isEmpty) {
+                      if (!mounted) return;
+                      setState(() {
+                        errorMessage = 'Proszę podać URL';
+                      });
+                      return;
+                    }
+
+                    setState(() {
+                      isLoading = true;
+                      errorMessage = null;
+                    });
+
+                    try {
+                      // Parse the URL
+                      final parsedData = await _repository.parseUrl(url);
+                      if (parsedData == null) {
+                        throw Exception('Nie udało się pobrać danych');
+                      }
+
+                      // Close URL dialog and open manual dialog with pre-filled data
+                      if (!mounted) return;
+                      Navigator.pop(context); // Close URL dialog
+
+                      // Show manual entry dialog with pre-filled data
+                      if (!mounted) return;
+                      _showManualEntryDialogWithData(
+                        parsedData['title'] ?? '',
+                        parsedData['content'] ?? '',
+                      );
+                    } catch (e) {
+                      setState(() {
+                        errorMessage = 'Błąd: ${e.toString()}';
+                      });
+                    } finally {
+                      if (mounted) {
+                        setState(() => isLoading = false);
+                      }
+                    }
+                  },
+            child: const Text('Importuj'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Shows the manual entry dialog with pre-filled data
+  void _showManualEntryDialogWithData(String title, String content) {
+    final titleController = TextEditingController(text: title);
+    final contentController = TextEditingController(text: content);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Edytuj i zapisz tekst'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -222,7 +414,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             if (text.isRead)
-                              Icon(
+                              const Icon(
                                 Icons.check_circle_outline,
                                 color: Colors.green,
                                 size: 18,
