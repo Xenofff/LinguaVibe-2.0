@@ -53,7 +53,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const SizedBox(height: 20),
               Text(
-                'Linguavibe',
+                'LinguaVibe',
                 style: theme.textTheme.headlineLarge,
               ),
               const SizedBox(height: 4),

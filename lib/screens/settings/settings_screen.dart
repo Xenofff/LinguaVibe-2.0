@@ -58,13 +58,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           _buildSection(
-            title: 'Grok API Key',
+            title: 'Groq API Key',
             children: [
               TextField(
                 controller: _apiKeyController,
                 obscureText: _obscureApiKey,
                 decoration: InputDecoration(
-                  hintText: 'Enter your Grok API key',
+                  hintText: 'Enter your Groq API key',
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

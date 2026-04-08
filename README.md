@@ -20,7 +20,7 @@ An application for learning Polish through reading. The user pastes text, intera
 ## Tech Stack
 
 - Flutter (Dart)
-- Grok API (X.AI) for translations
+- Groq API for translations
 - Isar for local database
 - Provider for state management
 - flutter_tts for Polish pronunciation

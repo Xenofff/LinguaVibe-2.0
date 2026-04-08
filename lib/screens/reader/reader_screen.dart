@@ -71,7 +71,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Please set your Grok API key in Settings first.'),
+            content: Text('Please set your Groq API key in Settings first.'),
             backgroundColor: Colors.red,
           ),
         );
@@ -190,7 +190,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               expands: true,
               textAlignVertical: TextAlignVertical.top,
               decoration: InputDecoration(
-                hintText: 'Wklej tutaj tekst по-польски...',
+                hintText: 'Wklej tutaj tekst po polsku...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
