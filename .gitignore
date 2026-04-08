@@ -1,0 +1,63 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+.pub-cache/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.flutter-plugins/.flutter-plugins
+.pub-cache
+.plugin_generated
+# Dependency caches
+.pub-cache/
+
+# IDE / Editors
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.sublime-workspace
+*.sublime-project
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSClassic
+
+# iOS
+ios/Pods/
+ios/Podfile.lock
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/.symlinks
+ios/Flutter/Debug.xcconfig
+ios/Flutter/Release.xcconfig
+
+# Android
+android/.gradle/
+android/app/build/
+
+# Web (если проект разворачивается в веб-платформе)
+web/.dart_tool/
+web/build/
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+
+# Secrets and env
+.env
+.env.*
+
+# Coverage and test artifacts
+coverage/
+test_results/
+
+# Generated code (Isar/g.dart и т.п. обычно коммитятся, не игнорируем)
+# но если вы вручную перестанете коммитить сгенерированный код, раскомментируйте следующую строку:
+# lib/**/*.g.dart
+
+# Other
+*.lock
