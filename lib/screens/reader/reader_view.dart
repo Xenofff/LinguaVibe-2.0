@@ -21,11 +21,37 @@ class _ReaderViewState extends State<ReaderView> {
   bool _isLoading = false;
   DatabaseService? _db;
   final TtsService _tts = TtsService();
+  late final ScrollController _scrollController;
+  bool _hasReachedEnd = false;
 
   @override
   void initState() {
     super.initState();
     _initDb();
+    _scrollController = ScrollController();
+    _scrollController.addListener(_scrollListener);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_scrollListener);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollListener() {
+    if (_scrollController.position.atEdge &&
+        _scrollController.position.pixels != 0) {
+      // User has reached the end
+      if (!_hasReachedEnd) {
+        setState(() => _hasReachedEnd = true);
+      }
+    } else {
+      // User scrolled away from end
+      if (_hasReachedEnd) {
+        setState(() => _hasReachedEnd = false);
+      }
+    }
   }
 
   Future<void> _initDb() async {
@@ -53,7 +79,8 @@ class _ReaderViewState extends State<ReaderView> {
 
   List<TextSpan> _buildWordSpans(String sentence, BuildContext context) {
     final spans = <TextSpan>[];
-    final wordRegex = RegExp(r'([\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+)([^\s\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*)');
+    final wordRegex =
+        RegExp(r'([\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+)([^\s\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*)');
     final matches = wordRegex.allMatches(sentence);
     int lastEnd = 0;
 
@@ -207,36 +234,76 @@ class _ReaderViewState extends State<ReaderView> {
   Widget build(BuildContext context) {
     final sentences = _splitIntoSentences(widget.readingText.content);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: Text(widget.readingText.title),
+    return PopScope(
+      canPop: !_hasReachedEnd,
+      onPopInvoked: (didPop) async {
+        if (_hasReachedEnd && !didPop) {
+          // User pressed back button and we're at the end
+          final shouldMarkAsRead = await showDialog<bool>(
+            context: context,
+            builder: (context) => AlertDialog(
+              title: const Text('Mark as read?'),
+              content: const Text(
+                  'You have finished reading this text. Would you like to mark it as read?'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(false),
+                  child: const Text('No'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    Navigator.of(context).pop(true);
+                    // Mark as read in database
+                    if (_db != null && mounted) {
+                      final updatedText =
+                          widget.readingText.copyWith(isRead: true);
+                      await _db!.saveReadingText(updatedText);
+                    }
+                    if (mounted) {
+                      Navigator.of(context).pop(); // Go back to reading list
+                    }
+                  },
+                  child: const Text('Yes'),
+                ),
+              ],
+            ),
+          );
+          // If user confirmed, the navigation back is handled in the dialog
+          // If user cancelled, we stay on the page (PopScope will allow pop since canPop is true when not at end)
+        }
+      },
+      child: Scaffold(
         backgroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: Stack(
-        children: [
-          SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: sentences.map((sentence) {
-                final spans = _buildWordSpans(sentence, context);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: RichText(
-                    text: TextSpan(children: spans),
-                  ),
-                );
-              }).toList(),
+        appBar: AppBar(
+          title: Text(widget.readingText.title),
+          backgroundColor: Colors.white,
+          elevation: 0,
+        ),
+        body: Stack(
+          children: [
+            SingleChildScrollView(
+              controller: _scrollController,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: sentences.map((sentence) {
+                  final spans = _buildWordSpans(sentence, context);
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: RichText(
+                      text: TextSpan(children: spans),
+                    ),
+                  );
+                }).toList(),
+              ),
             ),
-          ),
-          if (_isLoading)
-            Container(
-              color: Colors.black26,
-              child: const Center(child: CircularProgressIndicator()),
-            ),
-        ],
+            if (_isLoading)
+              Container(
+                color: Colors.black26,
+                child: const Center(child: CircularProgressIndicator()),
+              ),
+          ],
+        ),
       ),
     );
   }

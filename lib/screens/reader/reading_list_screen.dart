@@ -91,13 +91,16 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     );
   }
 
-  void _openText(ReadingText text) {
-    Navigator.push(
+  void _openText(ReadingText text) async {
+    // Ждем (await), пока пользователь закроет экран чтения
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => ReaderView(readingText: text),
       ),
     );
+    // Как только вернулись — обновляем список из базы
+    _loadTexts();
   }
 
   Future<void> _deleteText(ReadingText text) async {
@@ -149,9 +152,10 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       const SizedBox(height: 16),
                       Text(
                         'Brak zapisanych tekstów',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              color: Colors.grey[600],
-                            ),
+                        style:
+                            Theme.of(context).textTheme.titleMedium?.copyWith(
+                                  color: Colors.grey[600],
+                                ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -184,21 +188,24 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                           color: Colors.white,
                         ),
                       ),
-                      confirmDismiss: (_) => _deleteText(text).then((_) => null),
+                      confirmDismiss: (_) =>
+                          _deleteText(text).then((_) => null),
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor:
                               Theme.of(context).colorScheme.primaryContainer,
                           child: Icon(
                             Icons.menu_book,
-                            color:
-                                Theme.of(context).colorScheme.onPrimaryContainer,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onPrimaryContainer,
                           ),
                         ),
                         title: Text(
                           text.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w600,
+                            color: text.isRead ? Colors.grey[600] : null,
                           ),
                         ),
                         subtitle: Text(
@@ -206,10 +213,24 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            color: Colors.grey[600],
+                            color: text.isRead
+                                ? Colors.grey[400]
+                                : Colors.grey[600],
                           ),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (text.isRead)
+                              Icon(
+                                Icons.check_circle_outline,
+                                color: Colors.green,
+                                size: 18,
+                              ),
+                            const SizedBox(width: 8),
+                            const Icon(Icons.chevron_right),
+                          ],
+                        ),
                         onTap: () => _openText(text),
                       ),
                     );

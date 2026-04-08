@@ -27,8 +27,13 @@ const ReadingTextSchema = CollectionSchema(
       name: r'createdAt',
       type: IsarType.dateTime,
     ),
-    r'title': PropertySchema(
+    r'isRead': PropertySchema(
       id: 2,
+      name: r'isRead',
+      type: IsarType.bool,
+    ),
+    r'title': PropertySchema(
+      id: 3,
       name: r'title',
       type: IsarType.string,
     )
@@ -66,7 +71,8 @@ void _readingTextSerialize(
 ) {
   writer.writeString(offsets[0], object.content);
   writer.writeDateTime(offsets[1], object.createdAt);
-  writer.writeString(offsets[2], object.title);
+  writer.writeBool(offsets[2], object.isRead);
+  writer.writeString(offsets[3], object.title);
 }
 
 ReadingText _readingTextDeserialize(
@@ -79,7 +85,8 @@ ReadingText _readingTextDeserialize(
   object.content = reader.readString(offsets[0]);
   object.createdAt = reader.readDateTime(offsets[1]);
   object.id = id;
-  object.title = reader.readString(offsets[2]);
+  object.isRead = reader.readBool(offsets[2]);
+  object.title = reader.readString(offsets[3]);
   return object;
 }
 
@@ -95,6 +102,8 @@ P _readingTextDeserializeProp<P>(
     case 1:
       return (reader.readDateTime(offset)) as P;
     case 2:
+      return (reader.readBool(offset)) as P;
+    case 3:
       return (reader.readString(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -437,6 +446,16 @@ extension ReadingTextQueryFilter
     });
   }
 
+  QueryBuilder<ReadingText, ReadingText, QAfterFilterCondition> isReadEqualTo(
+      bool value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'isRead',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<ReadingText, ReadingText, QAfterFilterCondition> titleEqualTo(
     String value, {
     bool caseSensitive = true,
@@ -602,6 +621,18 @@ extension ReadingTextQuerySortBy
     });
   }
 
+  QueryBuilder<ReadingText, ReadingText, QAfterSortBy> sortByIsRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRead', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ReadingText, ReadingText, QAfterSortBy> sortByIsReadDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRead', Sort.desc);
+    });
+  }
+
   QueryBuilder<ReadingText, ReadingText, QAfterSortBy> sortByTitle() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.asc);
@@ -653,6 +684,18 @@ extension ReadingTextQuerySortThenBy
     });
   }
 
+  QueryBuilder<ReadingText, ReadingText, QAfterSortBy> thenByIsRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRead', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ReadingText, ReadingText, QAfterSortBy> thenByIsReadDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'isRead', Sort.desc);
+    });
+  }
+
   QueryBuilder<ReadingText, ReadingText, QAfterSortBy> thenByTitle() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'title', Sort.asc);
@@ -681,6 +724,12 @@ extension ReadingTextQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ReadingText, ReadingText, QDistinct> distinctByIsRead() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'isRead');
+    });
+  }
+
   QueryBuilder<ReadingText, ReadingText, QDistinct> distinctByTitle(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -706,6 +755,12 @@ extension ReadingTextQueryProperty
   QueryBuilder<ReadingText, DateTime, QQueryOperations> createdAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'createdAt');
+    });
+  }
+
+  QueryBuilder<ReadingText, bool, QQueryOperations> isReadProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'isRead');
     });
   }
 

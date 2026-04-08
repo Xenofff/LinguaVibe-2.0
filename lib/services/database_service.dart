@@ -15,10 +15,11 @@ class DatabaseService {
       final dir = await getApplicationDocumentsDirectory();
 
       // Проверяем, не открыта ли уже база (важно для горячей перезагрузки)
-      final isar = Isar.getInstance() ?? await Isar.open(
-        [WordModelSchema, ReadingTextSchema],
-        directory: dir.path,
-      );
+      final isar = Isar.getInstance() ??
+          await Isar.open(
+            [WordModelSchema, ReadingTextSchema],
+            directory: dir.path,
+          );
 
       _instance = DatabaseService._(isar);
     }
@@ -88,5 +89,11 @@ class DatabaseService {
         .nextReviewLessThan(now)
         .isMasteredEqualTo(false)
         .count();
+  }
+
+  Future<void> saveReadingText(ReadingText readingText) async {
+    await _isar.writeTxn(() async {
+      await _isar.readingTexts.put(readingText);
+    });
   }
 }
