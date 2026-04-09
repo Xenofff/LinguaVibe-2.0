@@ -30,6 +30,18 @@ dev_dependencies:
   isar_generator: ^3.1.0+1
   build_runner: ^2.4.7
   json_serializable: ^6.7.1
+  flutter_launcher_icons: ^0.13.1 # Добавлено для генерации иконок
 
 flutter:
   uses-material-design: true
+
+  # Добавляем папку с иконкой в ресурсы, чтобы проект её "видел"
+  assets:
+    - assets/icon/app_icon.png
+
+# Настройки генератора иконок
+flutter_launcher_icons:
+  ios: true
+  android: true
+  image_path: "assets/icon/app_icon.png"
+  remove_alpha_ios: true # Убирает прозрачность для соответствия правилам App Store
