@@ -22,14 +22,20 @@ class _ReaderViewState extends State<ReaderView> {
   DatabaseService? _db;
   final TtsService _tts = TtsService();
   late final ScrollController _scrollController;
-  bool _hasReachedEnd = false;
+  /// Once true, stays true (user passed 90% or content fits without scroll).
+  bool _scrollProgressComplete = false;
+  late ReadingText _readingText;
+
+  static const double _noScrollEpsilon = 8.0;
 
   @override
   void initState() {
     super.initState();
+    _readingText = widget.readingText;
     _initDb();
     _scrollController = ScrollController();
     _scrollController.addListener(_scrollListener);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _evaluateScrollProgress());
   }
 
   @override
@@ -39,19 +45,51 @@ class _ReaderViewState extends State<ReaderView> {
     super.dispose();
   }
 
+  bool get _shouldOfferMarkRead => _scrollProgressComplete && !_readingText.isRead;
+
   void _scrollListener() {
-    if (_scrollController.position.atEdge &&
-        _scrollController.position.pixels != 0) {
-      // User has reached the end
-      if (!_hasReachedEnd) {
-        setState(() => _hasReachedEnd = true);
-      }
-    } else {
-      // User scrolled away from end
-      if (_hasReachedEnd) {
-        setState(() => _hasReachedEnd = false);
-      }
+    _evaluateScrollProgress();
+  }
+
+  void _evaluateScrollProgress() {
+    if (_scrollProgressComplete) return;
+    if (!_scrollController.hasClients) return;
+
+    final position = _scrollController.position;
+    final maxExtent = position.maxScrollExtent;
+
+    if (maxExtent <= _noScrollEpsilon) {
+      setState(() => _scrollProgressComplete = true);
+      return;
     }
+
+    // Небольшой «хвост» прокрутки: достаточно лёгкого движения
+    const shortScrollCap = 160.0;
+    if (maxExtent < shortScrollCap && position.pixels > 6) {
+      setState(() => _scrollProgressComplete = true);
+      return;
+    }
+
+    final threshold = maxExtent * 0.9;
+    if (position.pixels >= threshold) {
+      setState(() => _scrollProgressComplete = true);
+    }
+  }
+
+  Future<void> _markAsRead() async {
+    if (_db == null) return;
+    final updated = _readingText.copyWith(isRead: true);
+    await _db!.saveReadingText(updated);
+    if (!mounted) return;
+    setState(() {
+      _readingText = updated;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Oznaczono jako przeczytane'),
+        backgroundColor: Color(0xFF43E97B),
+      ),
+    );
   }
 
   Future<void> _initDb() async {
@@ -195,7 +233,7 @@ class _ReaderViewState extends State<ReaderView> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return _WordDetailSheet(
           word: word,
           sentence: sentence,
@@ -216,8 +254,10 @@ class _ReaderViewState extends State<ReaderView> {
 
             if (!mounted) return;
 
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
+            Navigator.pop(sheetContext);
+            if (!mounted) return;
+
+            ScaffoldMessenger.of(this.context).showSnackBar(
               const SnackBar(
                 content: Text('Dodano do słownika!'),
                 backgroundColor: Color(0xFF43E97B),
@@ -232,71 +272,110 @@ class _ReaderViewState extends State<ReaderView> {
 
   @override
   Widget build(BuildContext context) {
-    final sentences = _splitIntoSentences(widget.readingText.content);
+    final sentences = _splitIntoSentences(_readingText.content);
 
     return PopScope(
-      canPop: !_hasReachedEnd,
-      onPopInvoked: (didPop) async {
-        if (_hasReachedEnd && !didPop) {
-          // User pressed back button and we're at the end
-          final shouldMarkAsRead = await showDialog<bool>(
+      canPop: !_shouldOfferMarkRead,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (_shouldOfferMarkRead && !didPop) {
+          await showDialog<bool>(
             context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('Mark as read?'),
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Oznaczyć jako przeczytane?'),
               content: const Text(
-                  'You have finished reading this text. Would you like to mark it as read?'),
+                'Przeczytałeś ten tekst. Czy chcesz oznaczyć go jako przeczytany?',
+              ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.of(context).pop(false),
-                  child: const Text('No'),
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Nie'),
                 ),
                 ElevatedButton(
                   onPressed: () async {
-                    Navigator.of(context).pop(true);
-                    // Mark as read in database
+                    Navigator.of(dialogContext).pop(true);
                     if (_db != null && mounted) {
-                      final updatedText =
-                          widget.readingText.copyWith(isRead: true);
+                      final updatedText = _readingText.copyWith(isRead: true);
                       await _db!.saveReadingText(updatedText);
                     }
-                    if (mounted) {
-                      Navigator.of(context).pop(); // Go back to reading list
-                    }
+                    if (!mounted) return;
+                    setState(() {
+                      _readingText = _readingText.copyWith(isRead: true);
+                    });
+                    Navigator.of(context).pop();
                   },
-                  child: const Text('Yes'),
+                  child: const Text('Tak'),
                 ),
               ],
             ),
           );
-          // If user confirmed, the navigation back is handled in the dialog
-          // If user cancelled, we stay on the page (PopScope will allow pop since canPop is true when not at end)
         }
       },
       child: Scaffold(
         backgroundColor: Colors.white,
         appBar: AppBar(
-          title: Text(widget.readingText.title),
+          title: Text(_readingText.title),
           backgroundColor: Colors.white,
           elevation: 0,
         ),
         body: Stack(
           children: [
-            SingleChildScrollView(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: sentences.map((sentence) {
-                  final spans = _buildWordSpans(sentence, context);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: RichText(
-                      text: TextSpan(children: spans),
-                    ),
-                  );
-                }).toList(),
+            NotificationListener<ScrollNotification>(
+              onNotification: (notification) {
+                if (notification is ScrollUpdateNotification ||
+                    notification is ScrollEndNotification) {
+                  WidgetsBinding.instance
+                      .addPostFrameCallback((_) => _evaluateScrollProgress());
+                }
+                return false;
+              },
+              child: SingleChildScrollView(
+                controller: _scrollController,
+                padding: EdgeInsets.fromLTRB(
+                  24,
+                  16,
+                  24,
+                  _shouldOfferMarkRead ? 100 : 16,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: sentences.map((sentence) {
+                    final spans = _buildWordSpans(sentence, context);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: RichText(
+                        text: TextSpan(children: spans),
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
+            if (_shouldOfferMarkRead)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Material(
+                  elevation: 8,
+                  color: Colors.white,
+                  child: SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
+                      child: FilledButton.icon(
+                        onPressed: _markAsRead,
+                        icon: const Icon(Icons.check_circle_outline),
+                        label: const Text('Oznacz jako przeczytane'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: const Color(0xFF43E97B),
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (_isLoading)
               Container(
                 color: Colors.black26,

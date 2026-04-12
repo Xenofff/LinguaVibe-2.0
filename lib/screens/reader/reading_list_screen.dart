@@ -295,7 +295,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     _loadTexts();
   }
 
-  Future<void> _deleteText(ReadingText text) async {
+  Future<bool> _confirmDeleteText(ReadingText text) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -319,8 +319,16 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
 
     if (confirmed == true) {
       await _repository.deleteText(text.id);
-      _loadTexts();
+      if (mounted) await _loadTexts();
+      return true;
     }
+    return false;
+  }
+
+  Future<void> _toggleRead(ReadingText text) async {
+    final updated = text.copyWith(isRead: !text.isRead);
+    await _repository.saveText(updated);
+    if (mounted) await _loadTexts();
   }
 
   @override
@@ -369,9 +377,21 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                         : text.content;
 
                     return Dismissible(
-                      key: Key(text.id.toString()),
-                      direction: DismissDirection.endToStart,
+                      key: Key('reading_${text.id}'),
+                      direction: DismissDirection.horizontal,
                       background: Container(
+                        color: const Color(0xFF43E97B),
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.only(left: 20),
+                        child: Icon(
+                          text.isRead
+                              ? Icons.remove_done
+                              : Icons.check_circle_outline,
+                          color: Colors.white,
+                          size: 28,
+                        ),
+                      ),
+                      secondaryBackground: Container(
                         color: Colors.red,
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 24),
@@ -380,8 +400,16 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                           color: Colors.white,
                         ),
                       ),
-                      confirmDismiss: (_) =>
-                          _deleteText(text).then((_) => null),
+                      confirmDismiss: (direction) async {
+                        if (direction == DismissDirection.startToEnd) {
+                          await _toggleRead(text);
+                          return false;
+                        }
+                        if (direction == DismissDirection.endToStart) {
+                          return _confirmDeleteText(text);
+                        }
+                        return false;
+                      },
                       child: ListTile(
                         leading: CircleAvatar(
                           backgroundColor:
