@@ -21,13 +21,12 @@ void main() async {
     ),
   );
 
-  // 3. Предварительная инициализация базы данных
-  // Это предотвратит ошибки "Database not initialized" в экранах
-  await DatabaseService.getInstance();
-
-  // 4. Инициализация провайдера настроек
+  // 3. Инициализация провайдера (в т.ч. язык → имя БД Isar)
   final appProvider = AppProvider();
   await appProvider.init();
+
+  // 4. Открыть Isar для текущего языка обучения
+  await DatabaseService.getInstance();
 
   runApp(
     ChangeNotifierProvider<AppProvider>.value(

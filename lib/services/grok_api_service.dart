@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:linguavibe/models/grok_translation_response.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class GrokApiService {
-  // ВНИМАНИЕ: Убедись, что здесь именно api.groq.com
   final String _groqBaseUrl = 'https://api.groq.com/openai/v1';
   String? _apiKey;
 
@@ -12,17 +12,6 @@ class GrokApiService {
   }
 
   bool get hasApiKey => _apiKey != null && _apiKey!.isNotEmpty;
-
-  static const _systemJsonTranslator = '''
-You are a Polish–Russian dictionary assistant. Output raw JSON only, no markdown.
-
-Rules for the "translation" field (Russian):
-- It MUST be in dictionary/lemma form matching the Polish "lemma": infinitive for verbs, nominative singular for nouns and adjectives (and pronouns where applicable). Do NOT leave the Russian word in the same inflected form as in the sentence context.
-- The Polish "lemma" field must be the correct Polish dictionary form (infinitive / nominative singular as appropriate).
-
-Also return "properNoun": true if the tapped word is a proper noun (person, place, organization, brand, etc.), otherwise false.
-
-All other fields follow the user instructions.''';
 
   static const _systemJsonExampleGenerator = '''
 You generate short example sentences for language learners. Output raw JSON only, no markdown.
@@ -33,27 +22,53 @@ Rules:
 - Keep it short and clear (A1–B1 style).
 ''';
 
+  String _translationSystemPrompt(LearningLanguage learningLanguage) {
+    final L = learningLanguage.groqEnglishName;
+    return '''
+You are a $L–Russian dictionary assistant. Output raw JSON only, no markdown.
+
+Rules:
+- The reading text is in $L. The tapped token is taken from that text.
+- "lemma": correct dictionary headword form in $L for the tapped word (infinitive for verbs, nominative singular for nouns/adjectives where applicable for $L).
+- "translation": Russian equivalent in dictionary/lemma form (infinitive for verbs, nominative singular for nouns/adjectives), aligned with the $L lemma. Do NOT leave Russian in the same contextual inflection as in the sentence unless it coincides with the lemma form.
+- "grammar": brief note (e.g. gender/case) for the word in $L.
+- "example": ONE short natural sentence ONLY in $L that illustrates the lemma.
+- "properNoun": true if the tapped token is a proper noun (person, place, organization, brand, etc.), otherwise false.
+''';
+  }
+
+  String _headwordSystemPrompt(LearningLanguage learningLanguage) {
+    final L = learningLanguage.groqEnglishName;
+    return '''
+You are a $L–Russian dictionary assistant. Output raw JSON only, no markdown.
+
+The headword is in $L. Return Russian "translation" in dictionary/lemma form (infinitive for verbs, nominative singular for nouns/adjectives).
+''';
+  }
+
   Future<GrokTranslationResponse> translateWord({
     required String word,
     required String sentence,
-    String level = 'A1',
+    required LearningLanguage learningLanguage,
   }) async {
     if (!hasApiKey) throw Exception('API key not set.');
 
     try {
-      // Используем модель из твоего списка, которая точно там была
       const String modelId = 'llama-3.3-70b-versatile';
+      final L = learningLanguage.groqEnglishName;
 
-      final prompt = '''Translate the Polish word '$word' from context: '$sentence'.
+      final prompt = '''Tapped word: '$word'
+Context sentence ($L): '$sentence'
+
 Return ONLY a JSON object:
 {
-  "lemma": "base form",
-  "translation": "Russian translation",
-  "grammar": "gender/case",
-  "example": "simple Polish sentence",
+  "lemma": "headword in $L",
+  "translation": "Russian translation (lemma form)",
+  "grammar": "brief grammar note",
+  "example": "one simple sentence only in $L",
   "properNoun": false
 }
-Level: $level. The Russian "translation" MUST be lemma form (infinitive for verbs, nominative singular for nouns/adjectives), aligned with the Polish lemma. Raw JSON only!''';
+Raw JSON only.''';
 
       final response = await http.post(
         Uri.parse('$_groqBaseUrl/chat/completions'),
@@ -64,7 +79,10 @@ Level: $level. The Russian "translation" MUST be lemma form (infinitive for verb
         body: jsonEncode({
           'model': modelId,
           'messages': [
-            {'role': 'system', 'content': _systemJsonTranslator},
+            {
+              'role': 'system',
+              'content': _translationSystemPrompt(learningLanguage),
+            },
             {'role': 'user', 'content': prompt},
           ],
           'temperature': 0.1,
@@ -73,43 +91,40 @@ Level: $level. The Russian "translation" MUST be lemma form (infinitive for verb
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        String content = data['choices'][0]['message']['content'].toString().trim();
+        String content =
+            data['choices'][0]['message']['content'].toString().trim();
 
-        // Очистка от markdown ```json ... ```
         if (content.contains('{')) {
-          int startIndex = content.indexOf('{');
-          int endIndex = content.lastIndexOf('}') + 1;
+          final startIndex = content.indexOf('{');
+          final endIndex = content.lastIndexOf('}') + 1;
           content = content.substring(startIndex, endIndex);
         }
 
         return GrokTranslationResponse.fromJson(jsonDecode(content));
       } else {
-        print('ОШИБКА GROQ: ${response.body}');
         throw Exception('Status: ${response.statusCode}');
       }
     } catch (e) {
-      print('ОШИБКА В СЕРВИСЕ: $e');
       throw Exception('Translation failed: $e');
     }
   }
 
-  /// Russian dictionary form (infinitive / nominative singular) for a Polish headword.
-  Future<String> translatePolishHeadwordToRussian({
-    required String polishWord,
-    String level = 'A1',
+  Future<String> translateHeadwordToRussian({
+    required String headword,
+    required LearningLanguage learningLanguage,
   }) async {
     if (!hasApiKey) throw Exception('API key not set.');
 
     try {
       const String modelId = 'llama-3.3-70b-versatile';
+      final L = learningLanguage.groqEnglishName;
 
-      final prompt = '''Polish word or phrase: "$polishWord"
-Learner level: $level.
+      final prompt = '''$L word or phrase: "$headword"
 
 Return ONLY a JSON object:
 {"translation": "Russian equivalent in dictionary form"}
 
-Russian must be lemma form: infinitive for verbs, nominative singular for nouns and adjectives. One short phrase if the Polish input is a fixed expression. Raw JSON only!''';
+Russian must be lemma form: infinitive for verbs, nominative singular for nouns and adjectives. Raw JSON only.''';
 
       final response = await http.post(
         Uri.parse('$_groqBaseUrl/chat/completions'),
@@ -120,7 +135,10 @@ Russian must be lemma form: infinitive for verbs, nominative singular for nouns 
         body: jsonEncode({
           'model': modelId,
           'messages': [
-            {'role': 'system', 'content': _systemJsonTranslator},
+            {
+              'role': 'system',
+              'content': _headwordSystemPrompt(learningLanguage),
+            },
             {'role': 'user', 'content': prompt},
           ],
           'temperature': 0.1,
@@ -151,7 +169,6 @@ Russian must be lemma form: infinitive for verbs, nominative singular for nouns 
   Future<String> generateExampleSentence({
     required String headword,
     required String learningLanguageName,
-    String level = 'A1',
   }) async {
     if (!hasApiKey) throw Exception('API key not set.');
 
@@ -159,7 +176,6 @@ Russian must be lemma form: infinitive for verbs, nominative singular for nouns 
       const String modelId = 'llama-3.3-70b-versatile';
 
       final prompt = '''Learning language: $learningLanguageName
-Learner level: $level
 Headword: "$headword"
 
 Return ONLY a JSON object:

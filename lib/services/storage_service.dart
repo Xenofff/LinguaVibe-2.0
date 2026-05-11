@@ -5,7 +5,6 @@ class StorageService {
   static const _secureStorage = FlutterSecureStorage();
   static const _apiKeyKey = 'grok_api_key';
   static const _themeKey = 'theme_mode';
-  static const _levelKey = 'language_level';
   static const _learningLanguageKey = 'learning_language';
   static const _maxWordsPerSessionKey = 'max_words_per_session';
   static const _onboardingDoneKey = 'onboarding_done';
@@ -33,16 +32,6 @@ class StorageService {
   Future<String> getThemeMode() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_themeKey) ?? 'system';
-  }
-
-  Future<void> saveLanguageLevel(String level) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_levelKey, level);
-  }
-
-  Future<String> getLanguageLevel() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_levelKey) ?? 'A1';
   }
 
   Future<void> saveLearningLanguage(String code) async {

@@ -39,27 +39,27 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     showCupertinoModalPopup(
       context: context,
       builder: (context) => CupertinoActionSheet(
-        title: const Text('Dodaj tekst'),
-        message: const Text('Wybierz sposób dodania tekstu'),
+        title: const Text('Добавить текст'),
+        message: const Text('Выберите способ добавления текста'),
         actions: [
           CupertinoActionSheetAction(
             onPressed: () {
               Navigator.pop(context); // Close the action sheet
               _showManualEntryDialog(); // Show manual entry dialog
             },
-            child: const Text('Ręczne wprowadzanie'),
+            child: const Text('Ручной ввод'),
           ),
           CupertinoActionSheetAction(
             onPressed: () {
               Navigator.pop(context); // Close the action sheet
               _showUrlImportDialog(); // Show URL import dialog
             },
-            child: const Text('Importuj z URL'),
+            child: const Text('Импорт по URL'),
           ),
         ],
         cancelButton: CupertinoActionSheetAction(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Anuluj'),
+          child: const Text('Отмена'),
         ),
       ),
     );
@@ -73,7 +73,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Dodaj nowy tekst'),
+        title: const Text('Добавить текст'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -81,7 +81,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
               TextField(
                 controller: titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Tytuł',
+                  labelText: 'Название',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -90,9 +90,9 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                 controller: contentController,
                 maxLines: 8,
                 decoration: const InputDecoration(
-                  labelText: 'Treść',
+                  labelText: 'Содержание',
                   border: OutlineInputBorder(),
-                  hintText: 'Wklej tutaj tekst po polsku...',
+                  hintText: 'Вставьте текст на изучаемом языке…',
                 ),
               ),
             ],
@@ -101,7 +101,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Anuluj'),
+            child: const Text('Отмена'),
           ),
           FilledButton(
             onPressed: () async {
@@ -120,7 +120,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                 _loadTexts();
               }
             },
-            child: const Text('Zapisz'),
+            child: const Text('Сохранить'),
           ),
         ],
       ),
@@ -136,7 +136,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Importuj z URL'),
+        title: const Text('Импорт по URL'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -144,8 +144,8 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
               TextField(
                 controller: urlController,
                 decoration: const InputDecoration(
-                  labelText: 'URL artykułu',
-                  hintText: 'https://przyklad.com/artykul',
+                  labelText: 'URL статьи',
+                  hintText: 'https://example.com/article',
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.url,
@@ -171,7 +171,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Anuluj'),
+            child: const Text('Отмена'),
           ),
           TextButton(
             onPressed: isLoading
@@ -182,7 +182,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                     if (url.isEmpty) {
                       if (!mounted) return;
                       setState(() {
-                        errorMessage = 'Proszę podać URL';
+                        errorMessage = 'Укажите URL';
                       });
                       return;
                     }
@@ -219,7 +219,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       }
                     }
                   },
-            child: const Text('Importuj'),
+            child: const Text('Импортировать'),
           ),
         ],
       ),
@@ -234,7 +234,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Edytuj i zapisz tekst'),
+        title: const Text('Добавить текст'),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -242,7 +242,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
               TextField(
                 controller: titleController,
                 decoration: const InputDecoration(
-                  labelText: 'Tytuł',
+                  labelText: 'Название',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -251,9 +251,9 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                 controller: contentController,
                 maxLines: 8,
                 decoration: const InputDecoration(
-                  labelText: 'Treść',
+                  labelText: 'Содержание',
                   border: OutlineInputBorder(),
-                  hintText: 'Wklej tutaj tekst po polsku...',
+                  hintText: 'Вставьте текст на изучаемом языке…',
                 ),
               ),
             ],
@@ -262,7 +262,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Anuluj'),
+            child: const Text('Отмена'),
           ),
           FilledButton(
             onPressed: () async {
@@ -281,7 +281,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                 _loadTexts();
               }
             },
-            child: const Text('Zapisz'),
+            child: const Text('Сохранить'),
           ),
         ],
       ),
@@ -344,7 +344,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Biblioteka tekstów'),
+        title: const Text('Библиотека текстов'),
       ),
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())

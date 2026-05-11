@@ -88,10 +88,20 @@ class _ReaderViewState extends State<ReaderView> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Oznaczono jako przeczytane'),
+        content: Text('Отмечено как прочитанное'),
         backgroundColor: Color(0xFF43E97B),
       ),
     );
+  }
+
+  Future<void> _markReadAndExit() async {
+    if (_db == null) return;
+    final app = context.read<AppProvider>();
+    final updated = _readingText.copyWith(isRead: true);
+    await _db!.saveReadingText(updated);
+    await app.recordStudyActivity();
+    if (!mounted || !context.mounted) return;
+    Navigator.of(context).pop();
   }
 
   Future<void> _initDb() async {
@@ -204,7 +214,7 @@ class _ReaderViewState extends State<ReaderView> {
       final translation = await appProvider.grokApiService.translateWord(
         word: word,
         sentence: sentence,
-        level: appProvider.languageLevel,
+        learningLanguage: appProvider.learningLanguage,
       );
 
       if (mounted) {
@@ -263,7 +273,7 @@ class _ReaderViewState extends State<ReaderView> {
             sheetNavigator.pop();
             messenger.showSnackBar(
               const SnackBar(
-                content: Text('Dodano do słownika!'),
+                content: Text('Добавлено в словарь'),
                 backgroundColor: Color(0xFF43E97B),
               ),
             );
@@ -282,40 +292,33 @@ class _ReaderViewState extends State<ReaderView> {
     return PopScope(
       canPop: !_shouldOfferMarkRead,
       onPopInvokedWithResult: (didPop, result) async {
-        if (_shouldOfferMarkRead && !didPop) {
-          await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              title: const Text('Oznaczyć jako przeczytane?'),
-              content: const Text(
-                'Przeczytałeś ten tekst. Czy chcesz oznaczyć go jako przeczytany?',
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('Nie'),
-                ),
-                ElevatedButton(
-                  onPressed: () async {
-                    final navigator = Navigator.of(context);
-                    final app = context.read<AppProvider>();
-                    Navigator.of(dialogContext).pop(true);
-                    if (_db != null && mounted) {
-                      final updatedText = _readingText.copyWith(isRead: true);
-                      await _db!.saveReadingText(updatedText);
-                    }
-                    await app.recordStudyActivity();
-                    if (!mounted) return;
-                    setState(() {
-                      _readingText = _readingText.copyWith(isRead: true);
-                    });
-                    navigator.pop();
-                  },
-                  child: const Text('Tak'),
-                ),
-              ],
+        if (didPop || !_shouldOfferMarkRead) return;
+        final choice = await showDialog<bool>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Отметить как прочитанное?'),
+            content: const Text(
+              'Вы дочитали этот текст. Отметить его как прочитанный?',
             ),
-          );
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Нет'),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Да'),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (choice == true) {
+          await _markReadAndExit();
+        } else if (choice == false) {
+          if (!context.mounted) return;
+          Navigator.of(context).pop();
         }
       },
       child: Scaffold(
@@ -342,7 +345,7 @@ class _ReaderViewState extends State<ReaderView> {
                   24,
                   16,
                   24,
-                  _shouldOfferMarkRead ? 100 : 16,
+                  _shouldOfferMarkRead ? 88 : 16,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -363,22 +366,18 @@ class _ReaderViewState extends State<ReaderView> {
                 left: 0,
                 right: 0,
                 bottom: 0,
-                child: Material(
-                  elevation: 8,
-                  color: Colors.white,
-                  child: SafeArea(
-                    top: false,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(24, 12, 24, 16),
-                      child: FilledButton.icon(
-                        onPressed: _markAsRead,
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('Oznacz jako przeczytane'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF43E97B),
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                        ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                    child: FilledButton.icon(
+                      onPressed: _markAsRead,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: const Text('Отметить как прочитанное'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFF43E97B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                     ),
                   ),
@@ -444,7 +443,7 @@ class _WordDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Lemma: ${translation.lemma}',
+                      'Лемма: ${translation.lemma}',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -477,18 +476,18 @@ class _WordDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          _InfoRow(label: 'Translation', value: translation.translation),
+          _InfoRow(label: 'Перевод', value: translation.translation),
           const SizedBox(height: 12),
-          _InfoRow(label: 'Grammar', value: translation.grammar),
+          _InfoRow(label: 'Грамматика', value: translation.grammar),
           const SizedBox(height: 12),
-          _InfoRow(label: 'Example', value: translation.example),
+          _InfoRow(label: 'Пример', value: translation.example),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: isProper ? null : onSave,
               icon: const Icon(Icons.add),
-              label: const Text('Dodaj do słownika'),
+              label: const Text('+ Добавить в словарь'),
             ),
           ),
           const SizedBox(height: 16),

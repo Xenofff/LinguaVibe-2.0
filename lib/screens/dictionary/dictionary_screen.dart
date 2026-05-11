@@ -20,16 +20,23 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   DatabaseService? _db;
   List<WordModel> _words = [];
   bool _isLoading = true;
+  LearningLanguage? _boundLang;
 
   @override
-  void initState() {
-    super.initState();
-    _initDb();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = context.watch<AppProvider>().learningLanguage;
+    if (_boundLang != lang) {
+      _boundLang = lang;
+      _bindDatabaseForCurrentLanguage();
+    }
   }
 
-  Future<void> _initDb() async {
-    _db = await DatabaseService.getInstance();
-    _loadWords();
+  Future<void> _bindDatabaseForCurrentLanguage() async {
+    final db = await DatabaseService.getInstance();
+    if (!mounted) return;
+    setState(() => _db = db);
+    await _loadWords();
   }
 
   Future<void> _loadWords() async {
@@ -250,9 +257,9 @@ class _AddWordSheetState extends State<_AddWordSheet> {
 
     setState(() => _generating = true);
     try {
-      final translation = await app.grokApiService.translatePolishHeadwordToRussian(
-        polishWord: polish,
-        level: app.languageLevel,
+      final translation = await app.grokApiService.translateHeadwordToRussian(
+        headword: polish,
+        learningLanguage: app.learningLanguage,
       );
       if (!mounted) return;
       _translationController.text = translation;
@@ -291,12 +298,9 @@ class _AddWordSheetState extends State<_AddWordSheet> {
 
     setState(() => _generatingExample = true);
     try {
-      final langName =
-          _learningLanguageHumanName(app.learningLanguage);
       final example = await app.grokApiService.generateExampleSentence(
         headword: lemma,
-        learningLanguageName: langName,
-        level: app.languageLevel,
+        learningLanguageName: app.learningLanguage.groqEnglishName,
       );
       if (!mounted) return;
       _exampleController.text = example;
@@ -547,21 +551,6 @@ class _AddWordSheetState extends State<_AddWordSheet> {
         ),
       ),
     );
-  }
-}
-
-String _learningLanguageHumanName(LearningLanguage language) {
-  switch (language) {
-    case LearningLanguage.polish:
-      return 'Polish';
-    case LearningLanguage.spanish:
-      return 'Spanish';
-    case LearningLanguage.german:
-      return 'German';
-    case LearningLanguage.french:
-      return 'French';
-    case LearningLanguage.english:
-      return 'English';
   }
 }
 

@@ -85,7 +85,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       final translation = await appProvider.grokApiService.translateWord(
         word: word,
         sentence: sentence,
-        level: appProvider.languageLevel,
+        learningLanguage: appProvider.learningLanguage,
       );
 
       if (mounted) {
@@ -143,7 +143,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             sheetNavigator.pop();
             messenger.showSnackBar(
               const SnackBar(
-                content: Text('Dodano do słownika!'),
+                content: Text('Добавлено в словарь'),
                 backgroundColor: Color(0xFF43E97B),
               ),
             );
@@ -311,7 +311,7 @@ class _WordDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Lemma: ${translation.lemma}',
+                      'Лемма: ${translation.lemma}',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -344,18 +344,18 @@ class _WordDetailSheet extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
-          _InfoRow(label: 'Translation', value: translation.translation),
+          _InfoRow(label: 'Перевод', value: translation.translation),
           const SizedBox(height: 12),
-          _InfoRow(label: 'Grammar', value: translation.grammar),
+          _InfoRow(label: 'Грамматика', value: translation.grammar),
           const SizedBox(height: 12),
-          _InfoRow(label: 'Example', value: translation.example),
+          _InfoRow(label: 'Пример', value: translation.example),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
               onPressed: isProper ? null : onSave,
               icon: const Icon(Icons.add),
-              label: const Text('Dodaj do słownika'),
+              label: const Text('+ Добавить в словарь'),
             ),
           ),
           const SizedBox(height: 16),

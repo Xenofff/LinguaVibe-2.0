@@ -45,7 +45,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('API key saved!'),
+          content: Text('API ключ сохранён'),
           backgroundColor: Color(0xFF43E97B),
         ),
       );
@@ -68,13 +68,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           _buildSection(
-            title: 'Groq API Key',
+            title: 'Ключ API Groq',
             children: [
               TextField(
                 controller: _apiKeyController,
                 obscureText: _obscureApiKey,
                 decoration: InputDecoration(
-                  hintText: 'Enter your Groq API key',
+                  hintText: 'Введите ключ API Groq',
                   suffixIcon: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -102,8 +102,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 8),
               Text(
                 appProvider.apiKey.isEmpty
-                    ? 'No API key set. Translation will not work.'
-                    : 'API key is configured.',
+                    ? 'API ключ не указан'
+                    : 'API ключ настроен',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: appProvider.apiKey.isEmpty
                       ? Colors.red
@@ -114,7 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 24),
           _buildSection(
-            title: 'Theme',
+            title: 'Тема',
             children: [
               _buildThemeSelector(appProvider),
             ],
@@ -124,13 +124,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Стиль плиток',
             children: [
               _buildTileStyleSelector(appProvider),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _buildSection(
-            title: 'Language Level',
-            children: [
-              _buildLevelSelector(appProvider),
             ],
           ),
           const SizedBox(height: 24),
@@ -210,7 +203,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      themes[index].capitalize(),
+                      _themeModeLabelRu(themes[index]),
                       style: TextStyle(
                         color: isSelected ? Colors.white : theme.colorScheme.onSurface,
                         fontSize: 13,
@@ -274,41 +267,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildLevelSelector(AppProvider appProvider) {
-    final levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
-    final theme = Theme.of(context);
-
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: levels.map((level) {
-        final isSelected = appProvider.languageLevel == level;
-        return InkWell(
-          onTap: () => appProvider.setLanguageLevel(level),
-          borderRadius: BorderRadius.circular(10),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected ? theme.colorScheme.primary : theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: isSelected ? theme.colorScheme.primary : theme.dividerColor.withValues(alpha:0.2),
-              ),
-            ),
-            child: Text(
-              level,
-              style: TextStyle(
-                color: isSelected ? Colors.white : theme.colorScheme.onSurface,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        );
-      }).toList(),
-    );
-  }
-
   Widget _buildAboutCard(ThemeData theme) {
     return Container(
       padding: const EdgeInsets.all(20),
@@ -332,7 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Smart Polish Language Reader. Learn Polish through reading with AI-powered translations and SRS flashcards.',
+            'Чтение на изучаемом языке, перевод по тапу и карточки интервального повторения.',
             style: theme.textTheme.bodyMedium,
           ),
         ],
@@ -588,11 +546,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return null;
     }
   }
-}
 
-extension StringExtension on String {
-  String capitalize() {
-    if (isEmpty) return this;
-    return '${this[0].toUpperCase()}${substring(1)}';
+  String _themeModeLabelRu(String mode) {
+    switch (mode) {
+      case 'light':
+        return 'Светлая';
+      case 'dark':
+        return 'Тёмная';
+      case 'system':
+      default:
+        return 'Системная';
+    }
   }
 }

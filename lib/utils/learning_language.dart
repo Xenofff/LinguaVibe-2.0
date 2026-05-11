@@ -38,6 +38,22 @@ extension LearningLanguageX on LearningLanguage {
     }
   }
 
+  /// Название языка для промптов к LLM (на английском).
+  String get groqEnglishName {
+    switch (this) {
+      case LearningLanguage.polish:
+        return 'Polish';
+      case LearningLanguage.spanish:
+        return 'Spanish';
+      case LearningLanguage.german:
+        return 'German';
+      case LearningLanguage.french:
+        return 'French';
+      case LearningLanguage.english:
+        return 'English';
+    }
+  }
+
   String get nameRu {
     switch (this) {
       case LearningLanguage.polish:

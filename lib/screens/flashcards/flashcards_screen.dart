@@ -7,6 +7,7 @@ import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/providers/app_provider.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key});
@@ -17,7 +18,9 @@ class FlashcardsScreen extends StatefulWidget {
 
 class _FlashcardsScreenState extends State<FlashcardsScreen>
     with SingleTickerProviderStateMixin {
-  Future<DatabaseService>? _dbFuture;
+  static const double _cardHeight = 280;
+
+  LearningLanguage? _flashLang;
   List<WordModel> _dueWords = [];
   int _currentIndex = 0;
   bool _isFlipped = false;
@@ -31,9 +34,6 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   @override
   void initState() {
     super.initState();
-    // Новая логика инициализации синглтона
-    _dbFuture = DatabaseService.getInstance();
-
     _animationController = AnimationController(
       duration: const Duration(milliseconds: 400),
       vsync: this,
@@ -42,8 +42,16 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
     _animation = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
     );
+  }
 
-    _loadDueWords();
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = context.watch<AppProvider>().learningLanguage;
+    if (_flashLang != lang) {
+      _flashLang = lang;
+      _loadDueWords();
+    }
   }
 
   @override
@@ -53,12 +61,10 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   }
 
   Future<void> _loadDueWords() async {
-    if (_dbFuture == null) return;
-
     setState(() => _isLoading = true);
 
     final maxWords = context.read<AppProvider>().maxWordsPerSession;
-    final db = await _dbFuture!;
+    final db = await DatabaseService.getInstance();
     final words = await db.getWordsDueForReview();
     final session = List<WordModel>.from(words);
     session.shuffle();
@@ -88,9 +94,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   }
 
   Future<void> _rateWord(bool easy) async {
-    if (_dbFuture == null || _dueWords.isEmpty) return;
+    if (_dueWords.isEmpty) return;
 
-    final db = await _dbFuture!;
+    final db = await DatabaseService.getInstance();
     final word = _dueWords[_currentIndex];
 
     // Логика интервальных повторений (Leitner System)
@@ -194,6 +200,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   Widget _buildFlashcardView() {
     final word = _dueWords[_currentIndex];
     final theme = Theme.of(context);
+    final cardWidth = MediaQuery.sizeOf(context).width - 64;
 
     return Column(
       children: [
@@ -202,89 +209,140 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           backgroundColor: theme.colorScheme.surfaceContainerHighest,
           valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
         ),
-        const SizedBox(height: 20),
         Expanded(
-          child: GestureDetector(
-            onTap: _flipCard,
-            child: AnimatedBuilder(
-              animation: _animation,
-              builder: (context, child) {
-                final double value = _animation.value;
-                final bool isFront = value < 0.5;
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Center(
+                child: SizedBox(
+                  width: cardWidth,
+                  height: _cardHeight,
+                  child: GestureDetector(
+                    onTap: _flipCard,
+                    child: AnimatedBuilder(
+                      animation: _animation,
+                      builder: (context, child) {
+                        final double value = _animation.value;
+                        final bool isFront = value < 0.5;
 
-                return Transform(
-                  alignment: Alignment.center,
-                  transform: Matrix4.identity()
-                    ..setEntry(3, 2, 0.001)
-                    ..rotateY(value * pi),
-                  child: isFront
-                      ? _buildCardSide(word.lemma, 'Tap to flip', theme, true)
-                      : Transform(
-                    alignment: Alignment.center,
-                    transform: Matrix4.identity()..rotateY(pi),
-                    child: _buildCardSide(word.translation, word.grammar, theme, false, example: word.exampleSentence),
+                        return Transform(
+                          alignment: Alignment.center,
+                          transform: Matrix4.identity()
+                            ..setEntry(3, 2, 0.001)
+                            ..rotateY(value * pi),
+                          child: isFront
+                              ? _buildCardSide(
+                                  cardWidth,
+                                  word.lemma,
+                                  'Нажми чтобы перевернуть',
+                                  theme,
+                                  true,
+                                )
+                              : Transform(
+                                  alignment: Alignment.center,
+                                  transform: Matrix4.identity()
+                                    ..rotateY(pi),
+                                  child: _buildCardSide(
+                                    cardWidth,
+                                    word.translation,
+                                    word.grammar,
+                                    theme,
+                                    false,
+                                    example: word.exampleSentence,
+                                  ),
+                                ),
+                        );
+                      },
+                    ),
                   ),
-                );
-              },
-            ),
+                ),
+              ),
+              if (_isFlipped) ...[
+                const SizedBox(height: 20),
+                _buildActionButtons(),
+              ],
+            ],
           ),
         ),
-        const SizedBox(height: 20),
-        if (_isFlipped) _buildActionButtons(),
         const SizedBox(height: 24),
       ],
     );
   }
 
-  Widget _buildCardSide(String title, String subtitle, ThemeData theme, bool isFront, {String? example}) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 32),
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
-      decoration: BoxDecoration(
-        color: theme.cardTheme.color,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            title,
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: isFront ? theme.colorScheme.primary : theme.colorScheme.secondary,
-              fontWeight: FontWeight.bold,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            subtitle,
-            style: theme.textTheme.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-          if (example != null && example.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              '"$example"',
-              style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
-              textAlign: TextAlign.center,
+  Widget _buildCardSide(
+    double width,
+    String title,
+    String subtitle,
+    ThemeData theme,
+    bool isFront, {
+    String? example,
+  }) {
+    return SizedBox(
+      width: width,
+      height: _cardHeight,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: theme.cardTheme.color,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
             ),
           ],
-          if (isFront) ...[
-            const SizedBox(height: 12),
-            IconButton(
-              icon: const Icon(Icons.volume_up),
-              onPressed: () => _tts.speak(title),
-              color: theme.colorScheme.primary,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: isFront
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.secondary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  style: theme.textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (example != null && example.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '"$example"',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontStyle: FontStyle.italic,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                if (isFront) ...[
+                  const SizedBox(height: 8),
+                  IconButton(
+                    icon: const Icon(Icons.volume_up),
+                    onPressed: () => _tts.speak(title),
+                    color: theme.colorScheme.primary,
+                  ),
+                ],
+              ],
             ),
-          ]
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -302,7 +360,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                 side: const BorderSide(color: Colors.orange),
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              child: const Text('Hard'),
+              child: const Text('Ещё раз 🔄'),
             ),
           ),
           const SizedBox(width: 16),
@@ -314,7 +372,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 16),
               ),
-              child: const Text('Easy'),
+              child: const Text('Запомнил ✓'),
             ),
           ),
         ],

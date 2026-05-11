@@ -16,22 +16,22 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  Future<DatabaseService>? _dbFuture; // Сделал nullable для безопасности
+  LearningLanguage? _statsLanguage;
   int _totalWords = 0;
   int _wordsDue = 0;
 
   @override
-  void initState() {
-    super.initState();
-    // Инициализируем получение экземпляра БД
-    _dbFuture = DatabaseService.getInstance();
-    _loadStats();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final lang = context.watch<AppProvider>().learningLanguage;
+    if (_statsLanguage != lang) {
+      _statsLanguage = lang;
+      _loadStats();
+    }
   }
 
   Future<void> _loadStats() async {
-    if (_dbFuture == null) return;
-
-    final db = await _dbFuture!;
+    final db = await DatabaseService.getInstance();
     final total = await db.getTotalWords();
     final due = await db.getWordsDueCount();
 
@@ -260,7 +260,7 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _StatItem(
             value: '$_totalWords',
-            label: 'Total Words',
+            label: 'Слов изучено',
           ),
           Container(
             width: 1,
@@ -269,16 +269,18 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           _StatItem(
             value: '$_wordsDue',
-            label: 'Due for Review',
+            label: 'На повторение',
           ),
-          Container(
-            width: 1,
-            height: 40,
-            color: Colors.white.withValues(alpha: 0.3),
-          ),
-          _StreakItem(
-            value: context.watch<AppProvider>().streakDays,
-          ),
+          if (context.watch<AppProvider>().streakDays >= 1) ...[
+            Container(
+              width: 1,
+              height: 40,
+              color: Colors.white.withValues(alpha: 0.3),
+            ),
+            _StreakItem(
+              value: context.watch<AppProvider>().streakDays,
+            ),
+          ],
         ],
       ),
     );

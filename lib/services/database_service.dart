@@ -3,33 +3,44 @@ import 'package:path_provider/path_provider.dart';
 import '../models/word_model.dart';
 import '../models/reading_text.dart';
 
+/// Отдельный файл Isar на каждый код языка обучения (`isar_pl`, `isar_es`, …).
+/// Активный язык задаётся через [setActiveLanguageCode] до вызова [getInstance].
 class DatabaseService {
-  static DatabaseService? _instance;
-  final Isar _isar; // Сделал финальной и привязанной к экземпляру
-
-  // Приватный конструктор теперь принимает готовую базу
   DatabaseService._(this._isar);
 
+  static String _activeLanguageCode = 'pl';
+  static final Map<String, DatabaseService> _cache = {};
+
+  final Isar _isar;
+
+  static void setActiveLanguageCode(String code) {
+    final normalized = code.trim().toLowerCase();
+    if (normalized.isEmpty) return;
+    _activeLanguageCode = normalized;
+  }
+
+  static String get activeLanguageCode => _activeLanguageCode;
+
   static Future<DatabaseService> getInstance() async {
-    if (_instance == null) {
-      final dir = await getApplicationDocumentsDirectory();
+    final code = _activeLanguageCode;
+    final existing = _cache[code];
+    if (existing != null) return existing;
 
-      // Проверяем, не открыта ли уже база (важно для горячей перезагрузки)
-      final isar = Isar.getInstance() ??
-          await Isar.open(
-            [WordModelSchema, ReadingTextSchema],
-            directory: dir.path,
-          );
-
-      _instance = DatabaseService._(isar);
-    }
-    return _instance!;
+    final dir = await getApplicationDocumentsDirectory();
+    final name = 'isar_$code';
+    final isar = await Isar.open(
+      [WordModelSchema, ReadingTextSchema],
+      directory: dir.path,
+      name: name,
+    );
+    final svc = DatabaseService._(isar);
+    _cache[code] = svc;
+    return svc;
   }
 
   Isar get isar => _isar;
 
   Future<List<WordModel>> getAllWords({String? searchQuery}) async {
-    // Используем фильтры Isar напрямую, это быстрее для i9 и памяти
     if (searchQuery != null && searchQuery.isNotEmpty) {
       final lowerQuery = searchQuery.toLowerCase();
       return await _isar.wordModels

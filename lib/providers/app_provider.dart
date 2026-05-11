@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 // Используем абсолютные пути проекта для стабильной работы
+import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/grok_api_service.dart';
 import 'package:linguavibe/services/storage_service.dart';
 import 'package:linguavibe/utils/learning_language.dart';
@@ -11,7 +12,6 @@ class AppProvider with ChangeNotifier {
 
   String _apiKey = '';
   String _themeMode = 'system';
-  String _languageLevel = 'A1';
   LearningLanguage _learningLanguage = LearningLanguage.polish;
   int _maxWordsPerSession = 20;
   bool _onboardingDone = false;
@@ -21,7 +21,6 @@ class AppProvider with ChangeNotifier {
 
   String get apiKey => _apiKey;
   String get themeMode => _themeMode;
-  String get languageLevel => _languageLevel;
   LearningLanguage get learningLanguage => _learningLanguage;
   int get maxWordsPerSession => _maxWordsPerSession;
   bool get onboardingDone => _onboardingDone;
@@ -36,9 +35,9 @@ class AppProvider with ChangeNotifier {
   Future<void> init() async {
     _apiKey = await _storageService.getApiKey() ?? '';
     _themeMode = await _storageService.getThemeMode();
-    _languageLevel = await _storageService.getLanguageLevel();
     _learningLanguage =
         learningLanguageFromCode(await _storageService.getLearningLanguage());
+    DatabaseService.setActiveLanguageCode(_learningLanguage.code);
     _maxWordsPerSession = await _storageService.getMaxWordsPerSession();
     _onboardingDone = await _storageService.isOnboardingDone();
     _streakDays = await _storageService.getStreakCount();
@@ -64,15 +63,10 @@ class AppProvider with ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setLanguageLevel(String level) async {
-    _languageLevel = level;
-    await _storageService.saveLanguageLevel(level);
-    notifyListeners();
-  }
-
   Future<void> setLearningLanguage(LearningLanguage language) async {
     _learningLanguage = language;
     await _storageService.saveLearningLanguage(language.code);
+    DatabaseService.setActiveLanguageCode(language.code);
     notifyListeners();
   }
 
