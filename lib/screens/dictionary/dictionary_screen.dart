@@ -82,7 +82,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Słownik'),
+        title: const Text('Словарь'),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(60),
           child: Padding(
@@ -90,7 +90,7 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Szukaj słowa...',
+                hintText: 'Искать слово...',
                 prefixIcon: const Icon(Icons.search),
                 filled: true,
                 fillColor: Theme.of(context).colorScheme.surface,
@@ -125,8 +125,8 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
           const SizedBox(height: 16),
           Text(
             _searchController.text.isEmpty
-                ? 'Twój słownik jest pusty'
-                : 'Nie znaleziono słowa',
+                ? 'Твой словарь пуст'
+                : 'Слово не найдено',
             style: const TextStyle(color: Colors.grey),
           ),
         ],
@@ -240,7 +240,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     if (!app.grokApiService.hasApiKey) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Ustaw klucz API Groq w Ustawieniach.'),
+          content: Text('Вставь ключ API Groq в Настройках.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -250,7 +250,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     final polish = _polishController.text.trim();
     if (polish.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wpisz słowo po polsku.')),
+        const SnackBar(content: Text('Введи слово на польском.')),
       );
       return;
     }
@@ -267,7 +267,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Błąd: $e'),
+          content: Text('Ошибка: $e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -281,7 +281,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     if (!app.grokApiService.hasApiKey) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Ustaw klucz API Groq w Ustawieniach.'),
+          content: Text('Вставь ключ API Groq в Настройках.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -291,7 +291,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     final lemma = _polishController.text.trim();
     if (lemma.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wpisz słowo po polsku.')),
+        const SnackBar(content: Text('Введи слово на польском.')),
       );
       return;
     }
@@ -308,7 +308,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Błąd: $e'),
+          content: Text('Ошибка: $e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -322,7 +322,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     final translation = _translationController.text.trim();
     if (lemma.isEmpty || translation.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Uzupełnij oba pola.')),
+        const SnackBar(content: Text('Заполни оба поля.')),
       );
       return;
     }
@@ -345,7 +345,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Błąd zapisu: $e'),
+          content: Text('Ошибка сохранения: $e'),
           backgroundColor: Colors.red,
         ),
       );
@@ -381,13 +381,13 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Nowe słowo',
+                  'Новое слово',
                   style: Theme.of(context).textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Słowo po polsku',
+                  'Слово на польском',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -401,7 +401,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                     Expanded(
                       child: CupertinoTextField(
                         controller: _polishController,
-                        placeholder: 'np. czytać',
+                        placeholder: 'Например, читать',
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
@@ -430,7 +430,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                               child: CupertinoActivityIndicator(),
                             )
                           : Text(
-                              'Generuj',
+                              'Сгенерировать',
                               style: TextStyle(
                                 color: primary,
                                 fontWeight: FontWeight.w600,
@@ -442,7 +442,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Tłumaczenie',
+                  'Перевод',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -452,7 +452,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                 const SizedBox(height: 8),
                 CupertinoTextField(
                   controller: _translationController,
-                  placeholder: 'np. читать',
+                  placeholder: 'Например, читать',
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
@@ -481,7 +481,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                     Expanded(
                       child: CupertinoTextField(
                         controller: _exampleController,
-                        placeholder: 'np. ...',
+                        placeholder: 'Например, ...',
                         padding: const EdgeInsets.symmetric(
                           horizontal: 14,
                           vertical: 12,
@@ -510,7 +510,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                               child: CupertinoActivityIndicator(),
                             )
                           : Text(
-                              'Generuj',
+                              'Сгенерировать',
                               style: TextStyle(
                                 color: primary,
                                 fontWeight: FontWeight.w600,
@@ -528,7 +528,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                         onPressed: _saving
                             ? null
                             : () => Navigator.of(context).pop(),
-                        child: const Text('Anuluj'),
+                        child: const Text('Отмена'),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -540,7 +540,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                             ? const CupertinoActivityIndicator(
                                 color: CupertinoColors.white,
                               )
-                            : const Text('Dodaj'),
+                            : const Text('Добавить'),
                       ),
                     ),
                   ],
@@ -612,7 +612,7 @@ class _EditWordSheetState extends State<_EditWordSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Błąd zapisu: $e'),
+          content: Text('Ошибка сохранения: $e'),
           backgroundColor: Colors.red,
         ),
       );

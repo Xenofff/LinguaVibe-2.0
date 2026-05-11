@@ -196,7 +196,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       // Parse the URL
                       final parsedData = await _repository.parseUrl(url);
                       if (parsedData == null) {
-                        throw Exception('Nie udało się pobrać danych');
+                        throw Exception('Не удалось получить данные');
                       }
 
                       // Close URL dialog and open manual dialog with pre-filled data
@@ -211,7 +211,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       );
                     } catch (e) {
                       setState(() {
-                        errorMessage = 'Błąd: ${e.toString()}';
+                        errorMessage = 'Ошибка: ${e.toString()}';
                       });
                     } finally {
                       if (mounted) {
@@ -304,19 +304,19 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Usuń tekst'),
-        content: Text('Czy na pewno chcesz usunąć "${text.title}"?'),
+        title: const Text('Удалить текст'),
+        content: Text('Вы уверены, что хотите удалить "${text.title}"?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Anuluj'),
+            child: const Text('Отмена'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(
               backgroundColor: Colors.red,
             ),
-            child: const Text('Usuń'),
+            child: const Text('Удалить'),
           ),
         ],
       ),
@@ -360,7 +360,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       ),
                       const SizedBox(height: 16),
                       Text(
-                        'Brak zapisanych tekstów',
+                        'Нет сохраненных текстов',
                         style:
                             Theme.of(context).textTheme.titleMedium?.copyWith(
                                   color: Colors.grey[600],
@@ -368,7 +368,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Dodaj swój pierwszy tekst, naciskając +',
+                        'Добавь свой первый текст, нажав +',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               color: Colors.grey[500],
                             ),

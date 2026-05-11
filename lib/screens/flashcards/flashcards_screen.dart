@@ -141,7 +141,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ucz się'),
+        title: const Text('Учиться'),
         actions: [
           if (_dueWords.isNotEmpty && !_isCompleted)
             Padding(
@@ -177,19 +177,19 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ),
             const SizedBox(height: 24),
             Text(
-              'Świetna robota!',
+              'Отличная работа!',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
             const SizedBox(height: 12),
             const Text(
-              'Przejrzałeś wszystkie zaplanowane słowa.',
+              'Ты просмотрел все запланированные слова.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
             ElevatedButton.icon(
               onPressed: _loadDueWords,
               icon: const Icon(Icons.refresh),
-              label: const Text('Sprawdź ponownie'),
+              label: const Text('Начать заново'),
             ),
           ],
         ),

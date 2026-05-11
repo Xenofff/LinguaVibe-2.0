@@ -71,7 +71,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Please set your Groq API key in Settings first.'),
+            content: Text('Вставь ключ API Groq в Настройках.'),
             backgroundColor: Colors.red,
           ),
         );
@@ -97,7 +97,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text('Ошибка: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -182,7 +182,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Paste Polish text below',
+            'Вставь текст ниже',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
@@ -193,7 +193,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               expands: true,
               textAlignVertical: TextAlignVertical.top,
               decoration: InputDecoration(
-                hintText: 'Wklej tutaj tekst po polsku...',
+                hintText: 'Вставь текст ...',
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),

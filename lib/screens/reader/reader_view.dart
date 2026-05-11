@@ -200,7 +200,7 @@ class _ReaderViewState extends State<ReaderView> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Ustaw klucz API Grok w Ustawieniach.'),
+            content: Text('Вставь ключ API Groq в Настройках.'),
             backgroundColor: Colors.red,
           ),
         );
@@ -226,7 +226,7 @@ class _ReaderViewState extends State<ReaderView> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Błąd: $e'),
+            content: Text('Ошибка: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -443,7 +443,7 @@ class _WordDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Лемма: ${translation.lemma}',
+                      'Начальная форма: ${translation.lemma}',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],

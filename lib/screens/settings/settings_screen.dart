@@ -62,7 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Ustawienia'),
+        title: const Text('Настройки'),
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
