@@ -1,26 +1,88 @@
-# Linguavibe - Smart Polish Language Reader
+# Linguavibe
 
-An application for learning Polish through reading. The user pastes text, interacts with unknown words to get context-aware translations via Grok API, and saves them to a built-in SRS (Spaced Repetition System) flashcard module.
+**Умный читатель для изучения языков** — приложение для изучения иностранных языков (Polish, Spanish, German, French, English) через чтение текстов с AI-переводами и карточками на основе системы интервального повторения (SRS/Leitner).
 
-## Setup
+## Возможности
 
-1. Clone and open in your IDE
-2. Run `flutter pub get` to install dependencies
-3. Run `dart run build_runner build` to generate Isar code
-4. Open `ios/Runner.xcworkspace` in Xcode
-5. Run on your iPhone
+### 📖 Читать
+- Вставка или импорт текста на изучаемом языке
+- Нажмите на любое слово для получения перевода с контекстом через Groq API
+- Сохранение слов в личный словарь одним касанием
 
-## Features
+### 📚 Словарь
+- Поиск по всем сохранённым словам
+- Просмотр перевода, грамматики и примеров предложений
 
-- **Czytaj (Read)** - Paste Polish text, tap any word for AI-powered contextual translation
-- **Słownik (Dictionary)** - Browse all saved words with search functionality
-- **Ucz się (Flashcards)** - SRS-based flashcard review with Leitner system
-- **Ustawienia (Settings)** - Configure Grok API key, theme, and language level
+### 🎴 Карточки (SRS)
+- Система интервального повторения по методу Leitner
+- Отображение слова на изучаемом языке + контекст (лицевая сторона)
+- Перевод + грамматические заметки (обратная сторона)
+- Отметка "Easy" / "Hard" для настройки интервалов повторения
 
-## Tech Stack
+### ⚙️ Настройки
+- Ввод API-ключа Groq для переводов
+- Выбор языка обучения (Polish, Spanish, German, French, English)
+- Переключение темы (Light / Dark / System)
+- Выбор стиля интерфейса (цветной / монохромный)
 
-- Flutter (Dart)
-- Groq API for translations
-- Isar for local database
-- Provider for state management
-- flutter_tts for Polish pronunciation
+## Технологии
+
+| Компонент | Технология |
+|-----------|------------|
+| Фреймворк | Flutter (Dart) |
+| AI-перевод | Groq API (LLaMA) |
+| Локальная БД | Isar (NoSQL) |
+| Управление состоянием | Provider |
+| Синтез речи | flutter_tts |
+| Безопасное хранение | flutter_secure_storage |
+
+## Установка и запуск
+
+```bash
+# Установка зависимостей
+flutter pub get
+
+# Генерация кода для Isar
+dart run build_runner build
+
+# Запуск на iOS-симуляторе
+flutter run -d "iPhone 15"
+```
+
+Для запуска на физическом устройстве:
+1. Откройте `ios/Runner.xcworkspace` в Xcode
+2. Подключите iPhone и выберите его как цель
+3. Запустите сборку
+
+## Структура проекта
+
+```
+lib/
+├── main.dart                 # Точка входа, инициализация
+├── models/                   # Модели данных (WordModel, ReadingText)
+├── providers/                # AppProvider — глобальное состояние
+├── repositories/             # Репозитории данных
+├── screens/                  # Экраны приложения
+│   ├── home/                 # Главный экран с меню
+│   ├── reader/               # Модуль чтения
+│   ├── dictionary/           # Словарь
+│   ├── flashcards/           # Карточки SRS
+│   ├── settings/             # Настройки
+│   └── onboarding/          # Первичная настройка
+├── services/                 # Сервисы (API, БД, TTS)
+└── utils/                    # Утилиты (темы, языки)
+```
+
+## API-переводы
+
+Приложение использует Groq API для перевода слов с учётом контекста предложения. Для работы требуется API-ключ, который настраивается в разделе настроек.
+
+## Синтез речи
+
+Встроенный Text-to-Speech воспроизводит произношение на изучаемом языке через системные возможности устройства.
+
+## Платформы
+
+- **iOS** — полная поддержка
+- **Android** — поддержка на уровне Flutter SDK
+- **Desktop** — базовая совместимость
