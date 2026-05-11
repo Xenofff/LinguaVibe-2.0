@@ -116,13 +116,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return _WordDetailSheet(
           word: word,
           sentence: sentence,
           translation: translation,
           onSave: () async {
             if (_db == null) return;
+
+            final sheetNavigator = Navigator.of(sheetContext);
+            final messenger = ScaffoldMessenger.of(context);
 
             final wordModel = WordModel.create(
               lemma: translation.lemma,
@@ -135,16 +138,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
             await _db!.saveWord(wordModel);
 
-            // Безопасное использование контекста после await
             if (!mounted) return;
 
-            Navigator.pop(context);
-            ScaffoldMessenger.of(context).showSnackBar(
+            sheetNavigator.pop();
+            messenger.showSnackBar(
               const SnackBar(
                 content: Text('Dodano do słownika!'),
                 backgroundColor: Color(0xFF43E97B),
               ),
             );
+            await context.read<AppProvider>().recordStudyActivity();
           },
           onSpeak: () => _tts.speak(word),
         );
@@ -277,6 +280,7 @@ class _WordDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isProper = translation.properNoun;
     return Container(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -322,6 +326,24 @@ class _WordDetailSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 20),
+          if (isProper) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Text(
+                'Имя собственное',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.orange,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           _InfoRow(label: 'Translation', value: translation.translation),
           const SizedBox(height: 12),
           _InfoRow(label: 'Grammar', value: translation.grammar),
@@ -331,7 +353,7 @@ class _WordDetailSheet extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
-              onPressed: onSave,
+              onPressed: isProper ? null : onSave,
               icon: const Icon(Icons.add),
               label: const Text('Dodaj do słownika'),
             ),

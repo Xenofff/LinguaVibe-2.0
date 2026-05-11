@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 // Переходим на полные Package-импорты для стабильности сборки
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/screens/home/home_screen.dart';
+import 'package:linguavibe/screens/onboarding/onboarding_screen.dart';
 import 'package:linguavibe/utils/app_theme.dart';
 import 'package:linguavibe/services/database_service.dart';
 
@@ -50,7 +51,9 @@ class LinguavibeApp extends StatelessWidget {
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: _getThemeMode(appProvider.themeMode),
-      home: const HomeScreen(),
+      home: appProvider.onboardingDone
+          ? const HomeScreen()
+          : const OnboardingScreen(),
     );
   }
 

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:linguavibe/models/reading_text.dart';
 import 'package:linguavibe/repositories/text_repository.dart';
 import 'package:linguavibe/screens/reader/reader_view.dart';
+import 'package:provider/provider.dart';
+import 'package:linguavibe/providers/app_provider.dart';
 
 class ReadingListScreen extends StatefulWidget {
   const ReadingListScreen({super.key});
@@ -70,7 +72,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Dodaj nowy tekst'),
         content: SingleChildScrollView(
           child: Column(
@@ -98,11 +100,12 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Anuluj'),
           ),
           FilledButton(
             onPressed: () async {
+              final navigator = Navigator.of(dialogContext);
               final title = titleController.text.trim();
               final content = contentController.text.trim();
               if (title.isEmpty || content.isEmpty) return;
@@ -113,7 +116,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
               );
               await _repository.saveText(text);
               if (mounted) {
-                Navigator.pop(context);
+                navigator.pop();
                 _loadTexts();
               }
             },
@@ -132,7 +135,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Importuj z URL'),
         content: SingleChildScrollView(
           child: Column(
@@ -167,13 +170,14 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Anuluj'),
           ),
           TextButton(
             onPressed: isLoading
                 ? null
                 : () async {
+                    final navigator = Navigator.of(dialogContext);
                     final url = urlController.text.trim();
                     if (url.isEmpty) {
                       if (!mounted) return;
@@ -197,7 +201,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
 
                       // Close URL dialog and open manual dialog with pre-filled data
                       if (!mounted) return;
-                      Navigator.pop(context); // Close URL dialog
+                      navigator.pop(); // Close URL dialog
 
                       // Show manual entry dialog with pre-filled data
                       if (!mounted) return;
@@ -229,7 +233,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Edytuj i zapisz tekst'),
         content: SingleChildScrollView(
           child: Column(
@@ -257,11 +261,12 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text('Anuluj'),
           ),
           FilledButton(
             onPressed: () async {
+              final navigator = Navigator.of(dialogContext);
               final title = titleController.text.trim();
               final content = contentController.text.trim();
               if (title.isEmpty || content.isEmpty) return;
@@ -272,7 +277,7 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
               );
               await _repository.saveText(text);
               if (mounted) {
-                Navigator.pop(context);
+                navigator.pop();
                 _loadTexts();
               }
             },
@@ -326,8 +331,12 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
   }
 
   Future<void> _toggleRead(ReadingText text) async {
+    final app = context.read<AppProvider>();
     final updated = text.copyWith(isRead: !text.isRead);
     await _repository.saveText(updated);
+    if (mounted && updated.isRead) {
+      await app.recordStudyActivity();
+    }
     if (mounted) await _loadTexts();
   }
 

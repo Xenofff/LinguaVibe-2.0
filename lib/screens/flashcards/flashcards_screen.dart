@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'dart:math';
+import 'package:provider/provider.dart';
 
 // Переходим на абсолютные пути проекта
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/services/tts_service.dart';
+import 'package:linguavibe/providers/app_provider.dart';
 
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key});
@@ -55,12 +57,17 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
 
     setState(() => _isLoading = true);
 
+    final maxWords = context.read<AppProvider>().maxWordsPerSession;
     final db = await _dbFuture!;
     final words = await db.getWordsDueForReview();
+    final session = List<WordModel>.from(words);
+    session.shuffle();
+    final limited =
+        session.length > maxWords ? session.sublist(0, maxWords) : session;
 
     if (mounted) {
       setState(() {
-        _dueWords = words;
+        _dueWords = limited;
         _isLoading = false;
         _currentIndex = 0;
         _isFlipped = false;
@@ -195,7 +202,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
           backgroundColor: theme.colorScheme.surfaceContainerHighest,
           valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
         Expanded(
           child: GestureDetector(
             onTap: _flipCard,
@@ -222,9 +229,9 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ),
           ),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 20),
         if (_isFlipped) _buildActionButtons(),
-        const SizedBox(height: 40),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -232,13 +239,13 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
   Widget _buildCardSide(String title, String subtitle, ThemeData theme, bool isFront, {String? example}) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 32),
-      padding: const EdgeInsets.all(32),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
       decoration: BoxDecoration(
         color: theme.cardTheme.color,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black..withValues(alpha: 0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -255,14 +262,14 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           Text(
             subtitle,
             style: theme.textTheme.bodyMedium,
             textAlign: TextAlign.center,
           ),
           if (example != null && example.isNotEmpty) ...[
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             Text(
               '"$example"',
               style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
@@ -270,7 +277,7 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
             ),
           ],
           if (isFront) ...[
-            const SizedBox(height: 24),
+            const SizedBox(height: 12),
             IconButton(
               icon: const Icon(Icons.volume_up),
               onPressed: () => _tts.speak(title),

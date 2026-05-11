@@ -20,7 +20,18 @@ Rules for the "translation" field (Russian):
 - It MUST be in dictionary/lemma form matching the Polish "lemma": infinitive for verbs, nominative singular for nouns and adjectives (and pronouns where applicable). Do NOT leave the Russian word in the same inflected form as in the sentence context.
 - The Polish "lemma" field must be the correct Polish dictionary form (infinitive / nominative singular as appropriate).
 
+Also return "properNoun": true if the tapped word is a proper noun (person, place, organization, brand, etc.), otherwise false.
+
 All other fields follow the user instructions.''';
+
+  static const _systemJsonExampleGenerator = '''
+You generate short example sentences for language learners. Output raw JSON only, no markdown.
+
+Rules:
+- Return a SIMPLE, natural sentence for the given learning language.
+- Use the given word/headword in the sentence exactly once (or the closest natural form if needed).
+- Keep it short and clear (A1–B1 style).
+''';
 
   Future<GrokTranslationResponse> translateWord({
     required String word,
@@ -39,7 +50,8 @@ Return ONLY a JSON object:
   "lemma": "base form",
   "translation": "Russian translation",
   "grammar": "gender/case",
-  "example": "simple Polish sentence"
+  "example": "simple Polish sentence",
+  "properNoun": false
 }
 Level: $level. The Russian "translation" MUST be lemma form (infinitive for verbs, nominative singular for nouns/adjectives), aligned with the Polish lemma. Raw JSON only!''';
 
@@ -133,6 +145,62 @@ Russian must be lemma form: infinitive for verbs, nominative singular for nouns 
       }
     } catch (e) {
       throw Exception('Translation failed: $e');
+    }
+  }
+
+  Future<String> generateExampleSentence({
+    required String headword,
+    required String learningLanguageName,
+    String level = 'A1',
+  }) async {
+    if (!hasApiKey) throw Exception('API key not set.');
+
+    try {
+      const String modelId = 'llama-3.3-70b-versatile';
+
+      final prompt = '''Learning language: $learningLanguageName
+Learner level: $level
+Headword: "$headword"
+
+Return ONLY a JSON object:
+{"example": "one example sentence in the learning language"}
+
+Raw JSON only!''';
+
+      final response = await http.post(
+        Uri.parse('$_groqBaseUrl/chat/completions'),
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Authorization': 'Bearer $_apiKey',
+        },
+        body: jsonEncode({
+          'model': modelId,
+          'messages': [
+            {'role': 'system', 'content': _systemJsonExampleGenerator},
+            {'role': 'user', 'content': prompt},
+          ],
+          'temperature': 0.3,
+        }),
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        String content =
+            data['choices'][0]['message']['content'].toString().trim();
+
+        if (content.contains('{')) {
+          final startIndex = content.indexOf('{');
+          final endIndex = content.lastIndexOf('}') + 1;
+          content = content.substring(startIndex, endIndex);
+        }
+
+        final map = jsonDecode(content) as Map<String, dynamic>;
+        return (map['example'] ?? '').toString().trim();
+      } else {
+        throw Exception('Status: ${response.statusCode}');
+      }
+    } catch (e) {
+      throw Exception('Example generation failed: $e');
     }
   }
 }

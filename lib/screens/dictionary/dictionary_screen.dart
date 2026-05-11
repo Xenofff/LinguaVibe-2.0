@@ -5,6 +5,7 @@ import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/tts_service.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({super.key});
@@ -135,11 +136,18 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
         final word = _words[index];
         return Card(
           child: ListTile(
+            onTap: () => _showEditWordSheet(word),
             title: Text(
               word.lemma,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
-            subtitle: Text(word.translation),
+            subtitle: Text(
+              word.exampleSentence.isNotEmpty
+                  ? '${word.translation}\n${word.exampleSentence}'
+                  : word.translation,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -164,6 +172,31 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
     await _db!.deleteWord(id);
     _loadWords();
   }
+
+  Future<void> _showEditWordSheet(WordModel word) async {
+    if (_db == null) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
+          child: _EditWordSheet(
+            database: _db!,
+            word: word,
+            onSaved: () {
+              Navigator.pop(sheetContext);
+              _loadWords();
+            },
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _AddWordSheet extends StatefulWidget {
@@ -182,13 +215,16 @@ class _AddWordSheet extends StatefulWidget {
 class _AddWordSheetState extends State<_AddWordSheet> {
   final TextEditingController _polishController = TextEditingController();
   final TextEditingController _translationController = TextEditingController();
+  final TextEditingController _exampleController = TextEditingController();
   bool _generating = false;
+  bool _generatingExample = false;
   bool _saving = false;
 
   @override
   void dispose() {
     _polishController.dispose();
     _translationController.dispose();
+    _exampleController.dispose();
     super.dispose();
   }
 
@@ -233,6 +269,50 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     }
   }
 
+  Future<void> _generateExample() async {
+    final app = context.read<AppProvider>();
+    if (!app.grokApiService.hasApiKey) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Ustaw klucz API Groq w Ustawieniach.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    final lemma = _polishController.text.trim();
+    if (lemma.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Wpisz słowo po polsku.')),
+      );
+      return;
+    }
+
+    setState(() => _generatingExample = true);
+    try {
+      final langName =
+          _learningLanguageHumanName(app.learningLanguage);
+      final example = await app.grokApiService.generateExampleSentence(
+        headword: lemma,
+        learningLanguageName: langName,
+        level: app.languageLevel,
+      );
+      if (!mounted) return;
+      _exampleController.text = example;
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Błąd: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _generatingExample = false);
+    }
+  }
+
   Future<void> _saveWord() async {
     final lemma = _polishController.text.trim();
     final translation = _translationController.text.trim();
@@ -250,11 +330,12 @@ class _AddWordSheetState extends State<_AddWordSheet> {
         originalWord: lemma,
         translation: translation,
         grammar: '',
-        exampleSentence: '',
+        exampleSentence: _exampleController.text.trim(),
         contextSentence: '',
       );
       await widget.database.saveWord(word);
       if (!mounted) return;
+      await context.read<AppProvider>().recordStudyActivity();
       widget.onSaved();
     } catch (e) {
       if (!mounted) return;
@@ -380,6 +461,61 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Пример использования',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8E8E9A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: CupertinoTextField(
+                        controller: _exampleController,
+                        placeholder: 'np. ...',
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.grey.shade300,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    CupertinoButton(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      color: primary.withValues(alpha: 0.12),
+                      onPressed: _generatingExample ? null : _generateExample,
+                      child: _generatingExample
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CupertinoActivityIndicator(),
+                            )
+                          : Text(
+                              'Generuj',
+                              style: TextStyle(
+                                color: primary,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 24),
                 Row(
                   children: [
@@ -401,6 +537,190 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                                 color: CupertinoColors.white,
                               )
                             : const Text('Dodaj'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+String _learningLanguageHumanName(LearningLanguage language) {
+  switch (language) {
+    case LearningLanguage.polish:
+      return 'Polish';
+    case LearningLanguage.spanish:
+      return 'Spanish';
+    case LearningLanguage.german:
+      return 'German';
+    case LearningLanguage.french:
+      return 'French';
+    case LearningLanguage.english:
+      return 'English';
+  }
+}
+
+class _EditWordSheet extends StatefulWidget {
+  final DatabaseService database;
+  final WordModel word;
+  final VoidCallback onSaved;
+
+  const _EditWordSheet({
+    required this.database,
+    required this.word,
+    required this.onSaved,
+  });
+
+  @override
+  State<_EditWordSheet> createState() => _EditWordSheetState();
+}
+
+class _EditWordSheetState extends State<_EditWordSheet> {
+  late final TextEditingController _translationController;
+  late final TextEditingController _exampleController;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _translationController =
+        TextEditingController(text: widget.word.translation);
+    _exampleController =
+        TextEditingController(text: widget.word.exampleSentence);
+  }
+
+  @override
+  void dispose() {
+    _translationController.dispose();
+    _exampleController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final translation = _translationController.text.trim();
+    final example = _exampleController.text.trim();
+    if (translation.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Перевод не может быть пустым.')),
+      );
+      return;
+    }
+
+    setState(() => _saving = true);
+    try {
+      widget.word.translation = translation;
+      widget.word.exampleSentence = example;
+      widget.word.updatedAt = DateTime.now();
+      await widget.database.saveWord(widget.word);
+      if (!mounted) return;
+      widget.onSaved();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Błąd zapisu: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CupertinoPopupSurface(
+      child: Material(
+        color: Colors.transparent,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  widget.word.lemma,
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Перевод',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8E8E9A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                CupertinoTextField(
+                  controller: _translationController,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Пример',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF8E8E9A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                CupertinoTextField(
+                  controller: _exampleController,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CupertinoButton(
+                        onPressed:
+                            _saving ? null : () => Navigator.of(context).pop(),
+                        child: const Text('Отмена'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: CupertinoButton.filled(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const CupertinoActivityIndicator(
+                                color: CupertinoColors.white,
+                              )
+                            : const Text('Сохранить'),
                       ),
                     ),
                   ],

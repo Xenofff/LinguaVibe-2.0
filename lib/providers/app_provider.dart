@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 // Используем абсолютные пути проекта для стабильной работы
 import 'package:linguavibe/services/grok_api_service.dart';
 import 'package:linguavibe/services/storage_service.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class AppProvider with ChangeNotifier {
   final StorageService _storageService = StorageService();
@@ -11,11 +12,21 @@ class AppProvider with ChangeNotifier {
   String _apiKey = '';
   String _themeMode = 'system';
   String _languageLevel = 'A1';
+  LearningLanguage _learningLanguage = LearningLanguage.polish;
+  int _maxWordsPerSession = 20;
+  bool _onboardingDone = false;
+  int _streakDays = 0;
+  String _tileStyle = 'gradient';
   bool _isLoading = false;
 
   String get apiKey => _apiKey;
   String get themeMode => _themeMode;
   String get languageLevel => _languageLevel;
+  LearningLanguage get learningLanguage => _learningLanguage;
+  int get maxWordsPerSession => _maxWordsPerSession;
+  bool get onboardingDone => _onboardingDone;
+  int get streakDays => _streakDays;
+  String get tileStyle => _tileStyle;
   bool get isLoading => _isLoading;
   GrokApiService get grokApiService => _grokApiService;
 
@@ -26,6 +37,12 @@ class AppProvider with ChangeNotifier {
     _apiKey = await _storageService.getApiKey() ?? '';
     _themeMode = await _storageService.getThemeMode();
     _languageLevel = await _storageService.getLanguageLevel();
+    _learningLanguage =
+        learningLanguageFromCode(await _storageService.getLearningLanguage());
+    _maxWordsPerSession = await _storageService.getMaxWordsPerSession();
+    _onboardingDone = await _storageService.isOnboardingDone();
+    _streakDays = await _storageService.getStreakCount();
+    _tileStyle = await _storageService.getTileStyle();
 
     if (_apiKey.isNotEmpty) {
       _grokApiService.setApiKey(_apiKey);
@@ -50,6 +67,35 @@ class AppProvider with ChangeNotifier {
   Future<void> setLanguageLevel(String level) async {
     _languageLevel = level;
     await _storageService.saveLanguageLevel(level);
+    notifyListeners();
+  }
+
+  Future<void> setLearningLanguage(LearningLanguage language) async {
+    _learningLanguage = language;
+    await _storageService.saveLearningLanguage(language.code);
+    notifyListeners();
+  }
+
+  Future<void> setMaxWordsPerSession(int value) async {
+    _maxWordsPerSession = value;
+    await _storageService.saveMaxWordsPerSession(value);
+    notifyListeners();
+  }
+
+  Future<void> completeOnboarding() async {
+    _onboardingDone = true;
+    await _storageService.setOnboardingDone(true);
+    notifyListeners();
+  }
+
+  Future<void> recordStudyActivity() async {
+    _streakDays = await _storageService.recordStudyActivity();
+    notifyListeners();
+  }
+
+  Future<void> setTileStyle(String style) async {
+    _tileStyle = style;
+    await _storageService.saveTileStyle(style);
     notifyListeners();
   }
 

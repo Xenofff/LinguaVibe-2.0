@@ -3,12 +3,14 @@ class GrokTranslationResponse {
   final String translation;
   final String grammar;
   final String example;
+  final bool properNoun;
 
   GrokTranslationResponse({
     required this.lemma,
     required this.translation,
     required this.grammar,
     required this.example,
+    this.properNoun = false,
   });
 
   factory GrokTranslationResponse.fromJson(Map<String, dynamic> json) {
@@ -19,6 +21,8 @@ class GrokTranslationResponse {
       translation: (json['translation'] ?? '').toString(),
       grammar: (json['grammar'] ?? '').toString(),
       example: (json['example'] ?? '').toString(),
+      properNoun: (json['properNoun'] ?? false) == true ||
+          (json['properNoun']?.toString().toLowerCase() == 'true'),
     );
   }
 
@@ -28,6 +32,7 @@ class GrokTranslationResponse {
       'translation': translation,
       'grammar': grammar,
       'example': example,
+      'properNoun': properNoun,
     };
   }
 }
