@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-// Переходим на полные Package-импорты для стабильности сборки
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/screens/home/home_screen.dart';
 import 'package:linguavibe/screens/onboarding/onboarding_screen.dart';
@@ -10,10 +9,13 @@ import 'package:linguavibe/utils/app_theme.dart';
 import 'package:linguavibe/services/database_service.dart';
 
 void main() async {
-  // 1. Обязательная привязка для асинхронных методов
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Настройка статус-бара
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarBrightness: Brightness.light,
@@ -21,11 +23,9 @@ void main() async {
     ),
   );
 
-  // 3. Инициализация провайдера (в т.ч. язык → имя БД Isar)
   final appProvider = AppProvider();
   await appProvider.init();
 
-  // 4. Открыть Isar для текущего языка обучения
   await DatabaseService.getInstance();
 
   runApp(
@@ -41,7 +41,6 @@ class LinguavibeApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Слушаем изменения темы через провайдер
     final appProvider = context.watch<AppProvider>();
 
     return MaterialApp(
