@@ -31,7 +31,7 @@ subprojects {
             buildToolsVersion("35.0.0")
 
             defaultConfig {
-                minSdkVersion(21)
+                minSdkVersion(26)
                 targetSdkVersion(35)
             }
         }

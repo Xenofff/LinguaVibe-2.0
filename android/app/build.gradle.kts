@@ -21,15 +21,12 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.linguavibe"
 
-        // ВРУЧНУЮ ставим 23, чтобы убрать ошибку ReleaseMinSdkCheck
-        minSdk = flutter.minSdkVersion
+        // Форсируем 26, игнорируя то, что передает flutter-плагин
+        minSdk = 26
 
-        // Поднимаем до 36 для совместимости
         targetSdk = 36
-
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
