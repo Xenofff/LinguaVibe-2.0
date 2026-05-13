@@ -7,7 +7,8 @@ plugins {
 
 android {
     namespace = "com.example.linguavibe"
-    compileSdk = flutter.compileSdkVersion
+    // Устанавливаем 36, чтобы соответствовать самым свежим плагинам
+    compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
@@ -22,10 +23,13 @@ android {
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.example.linguavibe"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
+
+        // ВРУЧНУЮ ставим 23, чтобы убрать ошибку ReleaseMinSdkCheck
         minSdk = flutter.minSdkVersion
-        targetSdk = flutter.targetSdkVersion
+
+        // Поднимаем до 36 для совместимости
+        targetSdk = 36
+
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }

@@ -160,7 +160,11 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.volume_up, size: 20),
-                  onPressed: () => _tts.speak(word.lemma),
+                  onPressed: () => _tts.speak(
+                    word.lemma,
+                    languageCode:
+                        context.read<AppProvider>().learningLanguage.ttsLocale,
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
@@ -250,7 +254,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
     final polish = _polishController.text.trim();
     if (polish.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Введи слово на польском.')),
+        const SnackBar(content: Text('Введи слово для перевода.')),
       );
       return;
     }
@@ -387,7 +391,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                 ),
                 const SizedBox(height: 20),
                 const Text(
-                  'Слово на польском',
+                  'Слово для перевода',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -430,7 +434,7 @@ class _AddWordSheetState extends State<_AddWordSheet> {
                               child: CupertinoActivityIndicator(),
                             )
                           : Text(
-                              'Сгенерировать',
+                              'Перевести',
                               style: TextStyle(
                                 color: primary,
                                 fontWeight: FontWeight.w600,

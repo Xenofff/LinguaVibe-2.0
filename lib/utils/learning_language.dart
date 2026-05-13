@@ -54,6 +54,22 @@ extension LearningLanguageX on LearningLanguage {
     }
   }
 
+  /// Locale код для TTS.
+  String get ttsLocale {
+    switch (this) {
+      case LearningLanguage.polish:
+        return 'pl-PL';
+      case LearningLanguage.spanish:
+        return 'es-ES';
+      case LearningLanguage.german:
+        return 'de-DE';
+      case LearningLanguage.french:
+        return 'fr-FR';
+      case LearningLanguage.english:
+        return 'en-US';
+    }
+  }
+
   String get nameRu {
     switch (this) {
       case LearningLanguage.polish:

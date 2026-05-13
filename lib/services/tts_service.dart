@@ -13,8 +13,7 @@ class TtsService {
   Future<void> init() async {
     if (_isInitialized) return;
 
-    // Базовые настройки для польского языка
-    await _flutterTts.setLanguage('pl-PL');
+    // Базовые настройки. Язык выставляем перед каждым воспроизведением.
     await _flutterTts.setPitch(1.0);
     await _flutterTts.setSpeechRate(0.45);
     await _flutterTts.setVolume(1.0);
@@ -33,13 +32,14 @@ class TtsService {
     _isInitialized = true;
   }
 
-  Future<void> speak(String text) async {
+  Future<void> speak(String text, {required String languageCode}) async {
     if (text.isEmpty) return;
 
     await init();
 
     // Проверяем, не говорит ли он уже, чтобы не накладывать звуки
     await _flutterTts.stop();
+    await _flutterTts.setLanguage(languageCode);
     await _flutterTts.speak(text);
   }
 

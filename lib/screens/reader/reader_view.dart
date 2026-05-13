@@ -7,6 +7,7 @@ import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/models/word_model.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class ReaderView extends StatefulWidget {
   final ReadingText readingText;
@@ -25,6 +26,7 @@ class _ReaderViewState extends State<ReaderView> {
   /// Once true, stays true (user passed 90% or content fits without scroll).
   bool _scrollProgressComplete = false;
   late ReadingText _readingText;
+  double _horizontalDragDx = 0;
 
   static const double _noScrollEpsilon = 8.0;
 
@@ -76,24 +78,6 @@ class _ReaderViewState extends State<ReaderView> {
     }
   }
 
-  Future<void> _markAsRead() async {
-    if (_db == null) return;
-    final app = context.read<AppProvider>();
-    final updated = _readingText.copyWith(isRead: true);
-    await _db!.saveReadingText(updated);
-    await app.recordStudyActivity();
-    if (!mounted) return;
-    setState(() {
-      _readingText = updated;
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Отмечено как прочитанное'),
-        backgroundColor: Color(0xFF43E97B),
-      ),
-    );
-  }
-
   Future<void> _markReadAndExit() async {
     if (_db == null) return;
     final app = context.read<AppProvider>();
@@ -128,6 +112,16 @@ class _ReaderViewState extends State<ReaderView> {
   }
 
   List<TextSpan> _buildWordSpans(String sentence, BuildContext context) {
+    final theme = Theme.of(context);
+    final baseColor = theme.textTheme.bodyLarge?.color ?? theme.colorScheme.onSurface;
+    final baseStyle = (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+      fontSize: 19,
+      height: 1.5,
+      color: baseColor,
+    );
+    final underlineColor = theme.colorScheme.onSurface.withValues(alpha: 0.18);
+    final underlineDecorationColor = theme.colorScheme.onSurface.withValues(alpha: 0.28);
+
     final spans = <TextSpan>[];
     final wordRegex =
         RegExp(r'([\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]+)([^\s\wąćęłńóśźżĄĆĘŁŃÓŚŹŻ]*)');
@@ -138,11 +132,7 @@ class _ReaderViewState extends State<ReaderView> {
       if (match.start > lastEnd) {
         spans.add(TextSpan(
           text: sentence.substring(lastEnd, match.start),
-          style: const TextStyle(
-            fontSize: 19,
-            height: 1.5,
-            color: Colors.black,
-          ),
+          style: baseStyle,
         ));
       }
 
@@ -152,13 +142,17 @@ class _ReaderViewState extends State<ReaderView> {
       spans.add(
         TextSpan(
           text: word,
-          style: const TextStyle(
-            fontSize: 19,
-            height: 1.5,
-            color: Colors.black,
+          style: baseStyle.copyWith(
             decoration: TextDecoration.underline,
-            decorationColor: Colors.black26,
+            decorationColor: underlineDecorationColor,
             decorationThickness: 1,
+            shadows: [
+              Shadow(
+                color: underlineColor,
+                offset: const Offset(0, 0),
+                blurRadius: 0,
+              ),
+            ],
           ),
           recognizer: TapGestureRecognizer()
             ..onTap = () => _onWordTap(word, sentence),
@@ -168,11 +162,7 @@ class _ReaderViewState extends State<ReaderView> {
       if (punctuation.isNotEmpty) {
         spans.add(TextSpan(
           text: punctuation,
-          style: const TextStyle(
-            fontSize: 19,
-            height: 1.5,
-            color: Colors.black,
-          ),
+          style: baseStyle,
         ));
       }
 
@@ -182,11 +172,7 @@ class _ReaderViewState extends State<ReaderView> {
     if (lastEnd < sentence.length) {
       spans.add(TextSpan(
         text: sentence.substring(lastEnd),
-        style: const TextStyle(
-          fontSize: 19,
-          height: 1.5,
-          color: Colors.black,
-        ),
+        style: baseStyle,
       ));
     }
 
@@ -279,7 +265,10 @@ class _ReaderViewState extends State<ReaderView> {
             );
             await app.recordStudyActivity();
           },
-          onSpeak: () => _tts.speak(word),
+          onSpeak: () => _tts.speak(
+            word,
+            languageCode: context.read<AppProvider>().learningLanguage.ttsLocale,
+          ),
         );
       },
     );
@@ -287,6 +276,7 @@ class _ReaderViewState extends State<ReaderView> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final sentences = _splitIntoSentences(_readingText.content);
 
     return PopScope(
@@ -321,74 +311,69 @@ class _ReaderViewState extends State<ReaderView> {
           Navigator.of(context).pop();
         }
       },
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(
-          title: Text(_readingText.title),
-          backgroundColor: Colors.white,
-          elevation: 0,
-        ),
-        body: Stack(
-          children: [
-            NotificationListener<ScrollNotification>(
-              onNotification: (notification) {
-                if (notification is ScrollUpdateNotification ||
-                    notification is ScrollEndNotification) {
-                  WidgetsBinding.instance
-                      .addPostFrameCallback((_) => _evaluateScrollProgress());
-                }
-                return false;
-              },
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                padding: EdgeInsets.fromLTRB(
-                  24,
-                  16,
-                  24,
-                  _shouldOfferMarkRead ? 88 : 16,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: sentences.map((sentence) {
-                    final spans = _buildWordSpans(sentence, context);
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: RichText(
-                        text: TextSpan(children: spans),
-                      ),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            if (_shouldOfferMarkRead)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
-                    child: FilledButton.icon(
-                      onPressed: _markAsRead,
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('Отметить как прочитанное'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF43E97B),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) {
+          _horizontalDragDx += details.delta.dx;
+        },
+        onHorizontalDragEnd: (details) {
+          final velocityX = details.velocity.pixelsPerSecond.dx;
+          final draggedRightEnough = _horizontalDragDx > 80;
+          final fastEnough = velocityX > 900;
+          _horizontalDragDx = 0;
+          if (draggedRightEnough && fastEnough) {
+            Navigator.of(context).maybePop();
+          }
+        },
+        onHorizontalDragCancel: () => _horizontalDragDx = 0,
+        child: Scaffold(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          appBar: AppBar(
+            title: Text(_readingText.title),
+            backgroundColor: theme.scaffoldBackgroundColor,
+            elevation: 0,
+          ),
+          body: Container(
+            color: theme.colorScheme.surface,
+            child: Stack(
+              children: [
+                NotificationListener<ScrollNotification>(
+                  onNotification: (notification) {
+                    if (notification is ScrollUpdateNotification ||
+                        notification is ScrollEndNotification) {
+                      WidgetsBinding.instance
+                          .addPostFrameCallback((_) => _evaluateScrollProgress());
+                    }
+                    return false;
+                  },
+                  child: SingleChildScrollView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ...sentences.map((sentence) {
+                          final spans = _buildWordSpans(sentence, context);
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: RichText(
+                              text: TextSpan(children: spans),
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: 500),
+                      ],
                     ),
                   ),
                 ),
-              ),
-            if (_isLoading)
-              Container(
-                color: Colors.black26,
-                child: const Center(child: CircularProgressIndicator()),
-              ),
-          ],
+                if (_isLoading)
+                  Container(
+                    color: theme.colorScheme.scrim.withValues(alpha: 0.25),
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -412,6 +397,8 @@ class _WordDetailSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isProper = translation.properNoun;
     return Container(
       padding: const EdgeInsets.all(24),
@@ -462,15 +449,15 @@ class _WordDetailSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: Colors.orange.withValues(alpha: 0.14),
+                color: scheme.tertiary.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(999),
               ),
-              child: const Text(
+              child: Text(
                 'Имя собственное',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: Colors.orange,
+                  color: scheme.tertiary,
                 ),
               ),
             ),

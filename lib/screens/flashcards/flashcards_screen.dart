@@ -335,7 +335,11 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                   const SizedBox(height: 8),
                   IconButton(
                     icon: const Icon(Icons.volume_up),
-                    onPressed: () => _tts.speak(title),
+                    onPressed: () => _tts.speak(
+                      title,
+                      languageCode:
+                          context.read<AppProvider>().learningLanguage.ttsLocale,
+                    ),
                     color: theme.colorScheme.primary,
                   ),
                 ],

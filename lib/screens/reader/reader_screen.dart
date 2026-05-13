@@ -6,6 +6,7 @@ import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/models/grok_translation_response.dart';
+import 'package:linguavibe/utils/learning_language.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key});
@@ -22,6 +23,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   DatabaseService? _db;
   final TtsService _tts = TtsService();
+  double _horizontalDragDx = 0;
 
   @override
   void initState() {
@@ -149,7 +151,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
             await context.read<AppProvider>().recordStudyActivity();
           },
-          onSpeak: () => _tts.speak(word),
+          onSpeak: () => _tts.speak(
+            word,
+            languageCode: context.read<AppProvider>().learningLanguage.ttsLocale,
+          ),
         );
       },
     );
@@ -167,11 +172,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
         )
             : null,
       ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _isReading
-          ? _buildReaderView()
-          : _buildInputView(),
+      body: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onHorizontalDragUpdate: (details) {
+          _horizontalDragDx += details.delta.dx;
+        },
+        onHorizontalDragEnd: (details) {
+          final velocityX = details.velocity.pixelsPerSecond.dx;
+          final draggedRightEnough = _horizontalDragDx > 80;
+          final fastEnough = velocityX > 900;
+          _horizontalDragDx = 0;
+          if (_isReading && draggedRightEnough && fastEnough) {
+            _backToInput();
+          }
+        },
+        onHorizontalDragCancel: () => _horizontalDragDx = 0,
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _isReading
+                ? _buildReaderView()
+                : _buildInputView(),
+      ),
     );
   }
 
