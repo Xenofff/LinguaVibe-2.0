@@ -77,12 +77,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   context: context,
                   builder: (dialogContext) => AlertDialog(
                     content: const Text(
-                      'Ключ можно получить на сайте console.groq.com совершенно бесплатно. Для использования ключа в РФ может потребоваться средство для изменения IP-адреса.',
+                      'Ключ можно получить на сайте console.groq.com совершенно бесплатно.\n\nДля использования ключа в РФ может потребоваться средство для изменения IP-адреса.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 16),
                     ),
+                    actionsAlignment: MainAxisAlignment.center,
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.of(dialogContext).pop(),
-                        child: const Text('Понятно'),
+                        child: const Text(
+                          'Понятно',
+                          style: TextStyle(
+                            fontSize: 16.0,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -125,9 +134,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? 'API ключ не указан'
                     : 'API ключ настроен',
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  color: appProvider.apiKey.isEmpty
-                      ? Colors.red
-                      : Colors.green,
+                  color: appProvider.apiKey.isEmpty ? Colors.red : Colors.green,
                 ),
               ),
             ],
@@ -205,7 +212,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.dividerColor.withValues(alpha:0.1)),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
       ),
       child: Row(
         children: List.generate(themes.length, (index) {
@@ -228,15 +235,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Icon(
                       icons[index],
                       size: 16,
-                      color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                      color: isSelected
+                          ? Colors.white
+                          : theme.colorScheme.onSurface,
                     ),
                     const SizedBox(width: 6),
                     Text(
                       _themeModeLabelRu(themes[index]),
                       style: TextStyle(
-                        color: isSelected ? Colors.white : theme.colorScheme.onSurface,
+                        color: isSelected
+                            ? Colors.white
+                            : theme.colorScheme.onSurface,
                         fontSize: 13,
-                        fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                        fontWeight:
+                            isSelected ? FontWeight.bold : FontWeight.normal,
                       ),
                     ),
                   ],
@@ -275,16 +287,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: selected ? theme.colorScheme.primary : Colors.transparent,
+                  color:
+                      selected ? theme.colorScheme.primary : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
                   child: Text(
                     label,
                     style: TextStyle(
-                      color: selected ? Colors.white : theme.colorScheme.onSurface,
+                      color:
+                          selected ? Colors.white : theme.colorScheme.onSurface,
                       fontSize: 13,
-                      fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight:
+                          selected ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                 ),
@@ -302,7 +317,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: theme.dividerColor.withValues(alpha:0.1)),
+        border: Border.all(color: theme.dividerColor.withValues(alpha: 0.1)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -313,7 +328,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(width: 8),
               Text(
                 'Linguavibe v1.0.0',
-                style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
             ],
           ),
@@ -363,8 +379,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             max: 100,
             divisions: 9,
             label: '$value',
-            onChanged: (v) =>
-                appProvider.setMaxWordsPerSession(v.round()),
+            onChanged: (v) => appProvider.setMaxWordsPerSession(v.round()),
           ),
           Text(
             'От 10 до 100, шаг 10 (по умолчанию 20)',
@@ -455,8 +470,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final bytes = result.files.single.bytes;
       if (bytes == null) throw Exception('Не удалось прочитать файл.');
 
-      final map =
-          jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+      final map = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
 
       final rawWords = (map['words'] as List<dynamic>? ?? const []);
       final rawTexts = (map['texts'] as List<dynamic>? ?? const []);
@@ -465,9 +479,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       // Build a quick set for existing texts to avoid duplicates.
       final existingTexts = await db.isar.readingTexts.where().findAll();
-      final existingTextKeys = existingTexts
-          .map((t) => '${t.title}|||${t.content}')
-          .toSet();
+      final existingTextKeys =
+          existingTexts.map((t) => '${t.title}|||${t.content}').toSet();
 
       int importedWords = 0;
       int importedTexts = 0;
@@ -492,7 +505,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Импортировано: $importedWords слов, $importedTexts текстов'),
+          content: Text(
+              'Импортировано: $importedWords слов, $importedTexts текстов'),
           backgroundColor: const Color(0xFF43E97B),
         ),
       );
