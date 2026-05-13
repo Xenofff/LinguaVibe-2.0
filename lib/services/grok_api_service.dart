@@ -31,7 +31,7 @@ Rules:
 - The reading text is in $L. The tapped token is taken from that text.
 - "lemma": correct dictionary headword form in $L for the tapped word (infinitive for verbs, nominative singular for nouns/adjectives where applicable for $L).
 - "translation": Russian equivalent in dictionary/lemma form (infinitive for verbs, nominative singular for nouns/adjectives), aligned with the $L lemma. Do NOT leave Russian in the same contextual inflection as in the sentence unless it coincides with the lemma form.
-- "grammar": brief note (e.g. gender/case) for the word in $L.
+- "grammar": brief grammatical note for the tapped word, written entirely in Russian (e.g. женский род, несовершенный вид, 3-е лицо единственного числа). The grammar field must be in Russian language. Translate all grammatical terms to Russian.
 - "example": ONE short natural sentence ONLY in $L that illustrates the lemma.
 - "properNoun": true if the tapped token is a proper noun (person, place, organization, brand, etc.), otherwise false.
 ''';
@@ -64,10 +64,12 @@ Return ONLY a JSON object:
 {
   "lemma": "headword in $L",
   "translation": "Russian translation (lemma form)",
-  "grammar": "brief grammar note",
+  "grammar": "brief grammar note in Russian only",
   "example": "one simple sentence only in $L",
   "properNoun": false
 }
+
+The grammar field must be in Russian language. Translate all grammatical terms to Russian.
 Raw JSON only.''';
 
       final response = await http.post(

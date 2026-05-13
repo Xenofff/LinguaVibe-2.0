@@ -8,6 +8,15 @@ import 'package:linguavibe/screens/settings/settings_screen.dart';
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 
+/// Порядок по алфавиту на русском: Английский, Испанский, Немецкий, Польский, Французский
+const List<LearningLanguage> _learningLanguagesSortedRu = [
+  LearningLanguage.english,
+  LearningLanguage.spanish,
+  LearningLanguage.german,
+  LearningLanguage.polish,
+  LearningLanguage.french,
+];
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -220,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
-                ...LearningLanguage.values.map((lang) {
+                ..._learningLanguagesSortedRu.map((lang) {
                   final isSelected = app.learningLanguage == lang;
                   return ListTile(
                     onTap: () async {

@@ -69,6 +69,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           _buildSection(
             title: 'Ключ API Groq',
+            titleSuffix: IconButton(
+              icon: const Icon(Icons.info_outline),
+              tooltip: 'Как получить ключ',
+              onPressed: () {
+                showDialog<void>(
+                  context: context,
+                  builder: (dialogContext) => AlertDialog(
+                    content: const Text(
+                      'Ключ можно получить на сайте console.groq.com совершенно бесплатно. Для использования ключа в РФ может потребоваться средство для изменения IP-адреса.',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Понятно'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             children: [
               TextField(
                 controller: _apiKeyController,
@@ -150,15 +170,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget _buildSection({
     required String title,
     required List<Widget> children,
+    Widget? titleSuffix,
   }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+            ),
+            if (titleSuffix != null) titleSuffix,
+          ],
         ),
         const SizedBox(height: 12),
         ...children,
