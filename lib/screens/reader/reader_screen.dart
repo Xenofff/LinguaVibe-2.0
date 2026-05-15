@@ -8,6 +8,7 @@ import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/models/grok_translation_response.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 import 'package:linguavibe/services/subscription_exceptions.dart';
+import 'package:linguavibe/widgets/subscription_dialogs.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key});
@@ -98,11 +99,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     } on SubscriptionTranslationLimitException {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(SubscriptionTranslationLimitException.snackBarMessage),
-            backgroundColor: Colors.orange,
-          ),
+        await showSubscriptionLimitDialog(
+          context,
+          kind: SubscriptionLimitKind.translation,
         );
       }
     } catch (e) {

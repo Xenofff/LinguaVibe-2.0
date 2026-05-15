@@ -9,6 +9,7 @@ import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 import 'package:linguavibe/services/subscription_exceptions.dart';
+import 'package:linguavibe/widgets/subscription_dialogs.dart';
 
 class ReaderView extends StatefulWidget {
   final ReadingText readingText;
@@ -211,11 +212,9 @@ class _ReaderViewState extends State<ReaderView> {
     } on SubscriptionTranslationLimitException {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(SubscriptionTranslationLimitException.snackBarMessage),
-            backgroundColor: Colors.orange,
-          ),
+        await showSubscriptionLimitDialog(
+          context,
+          kind: SubscriptionLimitKind.translation,
         );
       }
     } catch (e) {
@@ -360,20 +359,28 @@ class _ReaderViewState extends State<ReaderView> {
                   child: SingleChildScrollView(
                     controller: _scrollController,
                     padding: const EdgeInsets.fromLTRB(24, 16, 24, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ...sentences.map((sentence) {
-                          final spans = _buildWordSpans(sentence, context);
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: RichText(
-                              text: TextSpan(children: spans),
-                            ),
-                          );
-                        }),
-                        const SizedBox(height: 500),
-                      ],
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minWidth: MediaQuery.sizeOf(context).width,
+                      ),
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ...sentences.map((sentence) {
+                              final spans = _buildWordSpans(sentence, context);
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: RichText(
+                                  text: TextSpan(children: spans),
+                                ),
+                              );
+                            }),
+                            const SizedBox(height: 500),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),

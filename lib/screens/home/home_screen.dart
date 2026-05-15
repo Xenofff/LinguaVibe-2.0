@@ -7,6 +7,7 @@ import 'package:linguavibe/screens/flashcards/flashcards_screen.dart';
 import 'package:linguavibe/screens/settings/settings_screen.dart';
 import 'package:linguavibe/screens/premium/premium_screen.dart';
 import 'package:linguavibe/providers/app_provider.dart';
+import 'package:linguavibe/widgets/subscription_dialogs.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 
 /// Порядок по алфавиту на русском: Английский, Испанский, Немецкий, Польский, Французский
@@ -191,40 +192,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              if (!app.isPremium)
-                Center(
-                  child: TextButton(
-                    onPressed: () {
+              Center(
+                child: TextButton(
+                  onPressed: () {
+                    if (app.isPremium) {
+                      showPremiumActiveDialog(context);
+                    } else {
                       Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => const PremiumScreen(),
                         ),
                       );
-                    },
-                    child: const Text('✨ Премиум'),
-                  ),
-                )
-              else
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.auto_awesome,
-                            size: 16, color: theme.colorScheme.primary),
-                        const SizedBox(width: 6),
-                        Text(
-                          '✨ Премиум',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+                    }
+                  },
+                  child: Text(
+                    app.isPremium ? '✨ Подписка активна' : '✨ Премиум',
                   ),
                 ),
+              ),
             ],
           ),
         ),

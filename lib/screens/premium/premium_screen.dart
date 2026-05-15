@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/screens/premium/yookassa_payment_stub_screen.dart';
 import 'package:linguavibe/services/payment_service.dart';
+import 'package:linguavibe/widgets/subscription_dialogs.dart';
 
 const String _iosPremiumProductId = 'com.linguavibe.premium_monthly';
 
@@ -50,12 +51,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
         case PurchaseStatus.restored:
           await app.setPremium(true);
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Подписка активирована'),
-                backgroundColor: Color(0xFF43E97B),
-              ),
-            );
+            await showPremiumWelcomeDialog(context);
           }
           break;
         case PurchaseStatus.error:
@@ -191,14 +187,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
         final premium = await app.subscriptionService.isPremium;
         if (premium) {
           await app.setPremium(true);
-        }
-        if (mounted && app.isPremium) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Премиум активирован'),
-              backgroundColor: Color(0xFF43E97B),
-            ),
-          );
+          if (mounted) {
+            await showPremiumWelcomeDialog(context);
+          }
         }
       }
     } catch (e) {
