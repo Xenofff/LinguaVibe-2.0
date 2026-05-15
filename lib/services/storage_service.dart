@@ -15,6 +15,7 @@ class StorageService {
   static const _usageDayKey = 'subscription_usage_day'; // yyyy-mm-dd
   static const _translationsTodayKey = 'subscription_translations_today';
   static const _parsingsTodayKey = 'subscription_parsings_today';
+  static const _userIdKey = 'app_user_id';
 
   Future<void> saveApiKey(String key) async {
     await _secureStorage.write(key: _apiKeyKey, value: key);
@@ -152,5 +153,15 @@ class StorageService {
   Future<void> setParsingsToday(int value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt(_parsingsTodayKey, value);
+  }
+
+  Future<String?> getUserId() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_userIdKey);
+  }
+
+  Future<void> saveUserId(String userId) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_userIdKey, userId);
   }
 }

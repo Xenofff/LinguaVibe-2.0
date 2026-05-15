@@ -47,12 +47,14 @@ class AppProvider with ChangeNotifier {
     _onboardingDone = await _storageService.isOnboardingDone();
     _streakDays = await _storageService.getStreakCount();
     _tileStyle = await _storageService.getTileStyle();
-    _isPremium = await _storageService.getIsPremium();
-
     if (_apiKey.isNotEmpty) {
       _grokApiService.setApiKey(_apiKey);
     }
     _grokApiService.setSubscriptionGuard(subscriptionService, () => _apiKey);
+
+    final userId = await subscriptionService.getOrCreateUserId();
+    await subscriptionService.checkPremiumFromServer(userId);
+    _isPremium = await _storageService.getIsPremium();
 
     notifyListeners();
   }

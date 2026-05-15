@@ -241,10 +241,12 @@ class _AddWordSheetState extends State<_AddWordSheet> {
 
   Future<void> _generateTranslation() async {
     final app = context.read<AppProvider>();
-    if (!app.grokApiService.hasApiKey) {
+    if (!app.grokApiService.canUseGroq) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Вставь ключ API Groq в Настройках.'),
+          content: Text(
+            'Сервис перевода недоступен. Проверьте подключение или добавьте ключ API Groq в Настройках.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -282,10 +284,12 @@ class _AddWordSheetState extends State<_AddWordSheet> {
 
   Future<void> _generateExample() async {
     final app = context.read<AppProvider>();
-    if (!app.grokApiService.hasApiKey) {
+    if (!app.grokApiService.canUseGroq) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Вставь ключ API Groq в Настройках.'),
+          content: Text(
+            'Сервис перевода недоступен. Проверьте подключение или добавьте ключ API Groq в Настройках.',
+          ),
           backgroundColor: Colors.red,
         ),
       );

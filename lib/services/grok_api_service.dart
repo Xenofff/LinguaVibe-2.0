@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import 'package:linguavibe/config/server_config.dart';
 import 'package:linguavibe/models/grok_translation_response.dart';
 import 'package:linguavibe/services/subscription_exceptions.dart';
 import 'package:linguavibe/services/subscription_service.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 
 class GrokApiService {
-  final String _groqBaseUrl = 'https://api.groq.com/openai/v1';
+  static const String _groqDirectUrl =
+      'https://api.groq.com/openai/v1/chat/completions';
+
   String? _apiKey;
   SubscriptionService? _subscription;
   String Function()? _apiKeyForLimits;
@@ -23,7 +26,14 @@ class GrokApiService {
     _apiKeyForLimits = apiKeyForLimits;
   }
 
-  bool get hasApiKey => _apiKey != null && _apiKey!.isNotEmpty;
+  /// User-provided Groq key in settings — direct API, proxy ignored.
+  bool get hasCustomApiKey => _apiKey != null && _apiKey!.isNotEmpty;
+
+  /// Can call Groq (own key or server proxy).
+  bool get canUseGroq => hasCustomApiKey || ServerConfig.groqProxyUrl.isNotEmpty;
+
+  /// @deprecated Use [hasCustomApiKey] or [canUseGroq].
+  bool get hasApiKey => hasCustomApiKey;
 
   static const _systemJsonExampleGenerator = '''
 You generate short example sentences for language learners. Output raw JSON only, no markdown.
@@ -58,12 +68,35 @@ The headword is in $L. Return Russian "translation" in dictionary/lemma form (in
 ''';
   }
 
+  /// Direct Groq if user key is set; otherwise linguaserver proxy with X-App-Key.
+  Future<http.Response> _postChatCompletion(Map<String, dynamic> body) async {
+    if (hasCustomApiKey) {
+      return http.post(
+        Uri.parse(_groqDirectUrl),
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Authorization': 'Bearer $_apiKey',
+        },
+        body: jsonEncode(body),
+      );
+    }
+
+    return http.post(
+      Uri.parse(ServerConfig.groqProxyUrl),
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-App-Key': ServerConfig.appSecretKey,
+      },
+      body: jsonEncode(body),
+    );
+  }
+
   Future<GrokTranslationResponse> translateWord({
     required String word,
     required String sentence,
     required LearningLanguage learningLanguage,
   }) async {
-    if (!hasApiKey) throw Exception('API key not set.');
+    if (!canUseGroq) throw Exception('API not available.');
 
     final keyForLimits = (_apiKeyForLimits?.call() ?? '').trim();
     final subscription = _subscription;
@@ -90,24 +123,17 @@ Return ONLY a JSON object:
 The grammar field must be in Russian language. Translate all grammatical terms to Russian.
 Raw JSON only.''';
 
-      final response = await http.post(
-        Uri.parse('$_groqBaseUrl/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode({
-          'model': modelId,
-          'messages': [
-            {
-              'role': 'system',
-              'content': _translationSystemPrompt(learningLanguage),
-            },
-            {'role': 'user', 'content': prompt},
-          ],
-          'temperature': 0.1,
-        }),
-      );
+      final response = await _postChatCompletion({
+        'model': modelId,
+        'messages': [
+          {
+            'role': 'system',
+            'content': _translationSystemPrompt(learningLanguage),
+          },
+          {'role': 'user', 'content': prompt},
+        ],
+        'temperature': 0.1,
+      });
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -138,7 +164,7 @@ Raw JSON only.''';
     required String headword,
     required LearningLanguage learningLanguage,
   }) async {
-    if (!hasApiKey) throw Exception('API key not set.');
+    if (!canUseGroq) throw Exception('API not available.');
 
     try {
       const String modelId = 'llama-3.3-70b-versatile';
@@ -151,24 +177,17 @@ Return ONLY a JSON object:
 
 Russian must be lemma form: infinitive for verbs, nominative singular for nouns and adjectives. Raw JSON only.''';
 
-      final response = await http.post(
-        Uri.parse('$_groqBaseUrl/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode({
-          'model': modelId,
-          'messages': [
-            {
-              'role': 'system',
-              'content': _headwordSystemPrompt(learningLanguage),
-            },
-            {'role': 'user', 'content': prompt},
-          ],
-          'temperature': 0.1,
-        }),
-      );
+      final response = await _postChatCompletion({
+        'model': modelId,
+        'messages': [
+          {
+            'role': 'system',
+            'content': _headwordSystemPrompt(learningLanguage),
+          },
+          {'role': 'user', 'content': prompt},
+        ],
+        'temperature': 0.1,
+      });
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -195,7 +214,7 @@ Russian must be lemma form: infinitive for verbs, nominative singular for nouns 
     required String headword,
     required String learningLanguageName,
   }) async {
-    if (!hasApiKey) throw Exception('API key not set.');
+    if (!canUseGroq) throw Exception('API not available.');
 
     try {
       const String modelId = 'llama-3.3-70b-versatile';
@@ -208,21 +227,14 @@ Return ONLY a JSON object:
 
 Raw JSON only!''';
 
-      final response = await http.post(
-        Uri.parse('$_groqBaseUrl/chat/completions'),
-        headers: {
-          'Content-Type': 'application/json; charset=utf-8',
-          'Authorization': 'Bearer $_apiKey',
-        },
-        body: jsonEncode({
-          'model': modelId,
-          'messages': [
-            {'role': 'system', 'content': _systemJsonExampleGenerator},
-            {'role': 'user', 'content': prompt},
-          ],
-          'temperature': 0.3,
-        }),
-      );
+      final response = await _postChatCompletion({
+        'model': modelId,
+        'messages': [
+          {'role': 'system', 'content': _systemJsonExampleGenerator},
+          {'role': 'user', 'content': prompt},
+        ],
+        'temperature': 0.3,
+      });
 
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));

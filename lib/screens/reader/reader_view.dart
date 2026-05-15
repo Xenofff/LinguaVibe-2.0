@@ -183,11 +183,11 @@ class _ReaderViewState extends State<ReaderView> {
   Future<void> _onWordTap(String word, String sentence) async {
     final appProvider = context.read<AppProvider>();
 
-    if (!appProvider.grokApiService.hasApiKey) {
+    if (!appProvider.grokApiService.canUseGroq) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Вставь ключ API Groq в Настройках.'),
+            content: Text('Сервис перевода недоступен. Проверьте подключение или добавьте ключ API Groq в Настройках.'),
             backgroundColor: Colors.red,
           ),
         );
