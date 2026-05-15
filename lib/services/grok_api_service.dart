@@ -1,14 +1,26 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:linguavibe/models/grok_translation_response.dart';
+import 'package:linguavibe/services/subscription_exceptions.dart';
+import 'package:linguavibe/services/subscription_service.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 
 class GrokApiService {
   final String _groqBaseUrl = 'https://api.groq.com/openai/v1';
   String? _apiKey;
+  SubscriptionService? _subscription;
+  String Function()? _apiKeyForLimits;
 
   void setApiKey(String key) {
     _apiKey = key.trim();
+  }
+
+  void setSubscriptionGuard(
+    SubscriptionService? service,
+    String Function() apiKeyForLimits,
+  ) {
+    _subscription = service;
+    _apiKeyForLimits = apiKeyForLimits;
   }
 
   bool get hasApiKey => _apiKey != null && _apiKey!.isNotEmpty;
@@ -52,6 +64,12 @@ The headword is in $L. Return Russian "translation" in dictionary/lemma form (in
     required LearningLanguage learningLanguage,
   }) async {
     if (!hasApiKey) throw Exception('API key not set.');
+
+    final keyForLimits = (_apiKeyForLimits?.call() ?? '').trim();
+    final subscription = _subscription;
+    if (subscription != null) {
+      await subscription.assertCanTranslateWord(keyForLimits);
+    }
 
     try {
       const String modelId = 'llama-3.3-70b-versatile';
@@ -102,11 +120,16 @@ Raw JSON only.''';
           content = content.substring(startIndex, endIndex);
         }
 
-        return GrokTranslationResponse.fromJson(jsonDecode(content));
+        final parsed = GrokTranslationResponse.fromJson(jsonDecode(content));
+        if (subscription != null) {
+          await subscription.recordSuccessfulWordTranslation(keyForLimits);
+        }
+        return parsed;
       } else {
         throw Exception('Status: ${response.statusCode}');
       }
     } catch (e) {
+      if (e is SubscriptionTranslationLimitException) rethrow;
       throw Exception('Translation failed: $e');
     }
   }

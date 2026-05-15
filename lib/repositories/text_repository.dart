@@ -2,6 +2,7 @@ import 'package:isar/isar.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/models/reading_text.dart';
 import 'package:linguavibe/services/web_parser_service.dart';
+import 'package:linguavibe/services/subscription_service.dart';
 
 class TextRepository {
   static final TextRepository _instance = TextRepository._internal();
@@ -40,7 +41,15 @@ class TextRepository {
   }
 
   /// Parse a URL and return extracted title and content
-  Future<Map<String, String>?> parseUrl(String url) async {
-    return await _webParserService.parseUrl(url);
+  Future<Map<String, String>?> parseUrl(
+    String url, {
+    SubscriptionService? subscriptionService,
+    String apiKeyForLimits = '',
+  }) async {
+    return await _webParserService.parseUrl(
+      url,
+      subscriptionService: subscriptionService,
+      apiKeyForLimits: apiKeyForLimits,
+    );
   }
 }

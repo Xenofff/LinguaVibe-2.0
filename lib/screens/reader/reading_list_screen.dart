@@ -5,6 +5,8 @@ import 'package:linguavibe/repositories/text_repository.dart';
 import 'package:linguavibe/screens/reader/reader_view.dart';
 import 'package:provider/provider.dart';
 import 'package:linguavibe/providers/app_provider.dart';
+import 'package:linguavibe/screens/premium/premium_screen.dart';
+import 'package:linguavibe/services/subscription_exceptions.dart';
 
 class ReadingListScreen extends StatefulWidget {
   const ReadingListScreen({super.key});
@@ -193,8 +195,12 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                     });
 
                     try {
-                      // Parse the URL
-                      final parsedData = await _repository.parseUrl(url);
+                      final app = context.read<AppProvider>();
+                      final parsedData = await _repository.parseUrl(
+                        url,
+                        subscriptionService: app.subscriptionService,
+                        apiKeyForLimits: app.apiKey,
+                      );
                       if (parsedData == null) {
                         throw Exception('Не удалось получить данные');
                       }
@@ -208,6 +214,37 @@ class _ReadingListScreenState extends State<ReadingListScreen> {
                       _showManualEntryDialogWithData(
                         parsedData['title'] ?? '',
                         parsedData['content'] ?? '',
+                      );
+                    } on SubscriptionParsingLimitException {
+                      if (!mounted) return;
+                      setState(() => isLoading = false);
+                      navigator.pop();
+                      if (!mounted) return;
+                      await showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Лимит импорта'),
+                          content: const Text(
+                            'Достигнут дневной лимит импорта текстов по URL. Оформите Премиум для безлимитного импорта или добавьте свой ключ API Groq в настройках.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Отмена'),
+                            ),
+                            FilledButton(
+                              onPressed: () {
+                                Navigator.pop(ctx);
+                                Navigator.of(context).push(
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const PremiumScreen(),
+                                  ),
+                                );
+                              },
+                              child: const Text('Премиум'),
+                            ),
+                          ],
+                        ),
                       );
                     } catch (e) {
                       setState(() {

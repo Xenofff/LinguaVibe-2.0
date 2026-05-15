@@ -7,6 +7,7 @@ import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/models/grok_translation_response.dart';
 import 'package:linguavibe/utils/learning_language.dart';
+import 'package:linguavibe/services/subscription_exceptions.dart';
 
 class ReaderScreen extends StatefulWidget {
   const ReaderScreen({super.key});
@@ -93,6 +94,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         _showWordBottomSheet(word, sentence, translation);
+      }
+    } on SubscriptionTranslationLimitException {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(SubscriptionTranslationLimitException.snackBarMessage),
+            backgroundColor: Colors.orange,
+          ),
+        );
       }
     } catch (e) {
       if (mounted) {

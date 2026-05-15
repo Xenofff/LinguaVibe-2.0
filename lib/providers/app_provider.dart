@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/grok_api_service.dart';
 import 'package:linguavibe/services/storage_service.dart';
+import 'package:linguavibe/services/subscription_service.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 
 class AppProvider with ChangeNotifier {
   final StorageService _storageService = StorageService();
+  late final SubscriptionService subscriptionService =
+      SubscriptionService(_storageService);
   final GrokApiService _grokApiService = GrokApiService();
 
   String _apiKey = '';
@@ -18,6 +21,7 @@ class AppProvider with ChangeNotifier {
   int _streakDays = 0;
   String _tileStyle = 'gradient';
   bool _isLoading = false;
+  bool _isPremium = false;
 
   String get apiKey => _apiKey;
   String get themeMode => _themeMode;
@@ -27,6 +31,7 @@ class AppProvider with ChangeNotifier {
   int get streakDays => _streakDays;
   String get tileStyle => _tileStyle;
   bool get isLoading => _isLoading;
+  bool get isPremium => _isPremium;
   GrokApiService get grokApiService => _grokApiService;
 
   // Проверка наличия ключа для UI
@@ -42,10 +47,12 @@ class AppProvider with ChangeNotifier {
     _onboardingDone = await _storageService.isOnboardingDone();
     _streakDays = await _storageService.getStreakCount();
     _tileStyle = await _storageService.getTileStyle();
+    _isPremium = await _storageService.getIsPremium();
 
     if (_apiKey.isNotEmpty) {
       _grokApiService.setApiKey(_apiKey);
     }
+    _grokApiService.setSubscriptionGuard(subscriptionService, () => _apiKey);
 
     notifyListeners();
   }
@@ -54,6 +61,12 @@ class AppProvider with ChangeNotifier {
     _apiKey = key;
     _grokApiService.setApiKey(key);
     await _storageService.saveApiKey(key);
+    notifyListeners();
+  }
+
+  Future<void> setPremium(bool value) async {
+    _isPremium = value;
+    await subscriptionService.setPremium(value);
     notifyListeners();
   }
 

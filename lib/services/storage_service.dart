@@ -11,6 +11,10 @@ class StorageService {
   static const _streakCountKey = 'streak_count';
   static const _lastActivityDayKey = 'last_activity_day'; // yyyy-mm-dd
   static const _tileStyleKey = 'tile_style'; // gradient | monochrome
+  static const _isPremiumKey = 'subscription_is_premium';
+  static const _usageDayKey = 'subscription_usage_day'; // yyyy-mm-dd
+  static const _translationsTodayKey = 'subscription_translations_today';
+  static const _parsingsTodayKey = 'subscription_parsings_today';
 
   Future<void> saveApiKey(String key) async {
     await _secureStorage.write(key: _apiKeyKey, value: key);
@@ -106,5 +110,47 @@ class StorageService {
   Future<String> getTileStyle() async {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getString(_tileStyleKey) ?? 'gradient';
+  }
+
+  Future<bool> getIsPremium() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_isPremiumKey) ?? false;
+  }
+
+  Future<void> setIsPremium(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_isPremiumKey, value);
+  }
+
+  /// Resets daily counters when the calendar day changes (local midnight rollover).
+  Future<void> ensureSubscriptionUsageDayRollover() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = _dayKey(DateTime.now());
+    final stored = prefs.getString(_usageDayKey);
+    if (stored != today) {
+      await prefs.setString(_usageDayKey, today);
+      await prefs.setInt(_translationsTodayKey, 0);
+      await prefs.setInt(_parsingsTodayKey, 0);
+    }
+  }
+
+  Future<int> getTranslationsToday() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_translationsTodayKey) ?? 0;
+  }
+
+  Future<void> setTranslationsToday(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_translationsTodayKey, value);
+  }
+
+  Future<int> getParsingsToday() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_parsingsTodayKey) ?? 0;
+  }
+
+  Future<void> setParsingsToday(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_parsingsTodayKey, value);
   }
 }

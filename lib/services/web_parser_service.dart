@@ -1,11 +1,20 @@
 import 'package:http/http.dart' as http;
 import 'package:html/parser.dart' show parse;
 import 'package:html/dom.dart';
+import 'package:linguavibe/services/subscription_exceptions.dart';
+import 'package:linguavibe/services/subscription_service.dart';
 
 class WebParserService {
   /// Parses a URL to extract title and content
   /// Returns a map with 'title' and 'content' keys, or null if parsing fails
-  Future<Map<String, String>?> parseUrl(String url) async {
+  Future<Map<String, String>?> parseUrl(
+    String url, {
+    SubscriptionService? subscriptionService,
+    String apiKeyForLimits = '',
+  }) async {
+    if (subscriptionService != null) {
+      await subscriptionService.assertCanParseUrl(apiKeyForLimits.trim());
+    }
     try {
       // Validate URL
       if (!_isValidUrl(url)) {
@@ -40,8 +49,13 @@ class WebParserService {
         throw Exception('Could not extract content');
       }
 
+      if (subscriptionService != null) {
+        await subscriptionService.recordSuccessfulUrlParse(apiKeyForLimits.trim());
+      }
+
       return {'title': title.trim(), 'content': content.trim()};
     } catch (e) {
+      if (e is SubscriptionParsingLimitException) rethrow;
       // Re-throw as a more descriptive error
       throw Exception('Failed to parse URL: $e');
     }
