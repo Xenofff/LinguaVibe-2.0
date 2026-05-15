@@ -1,13 +1,11 @@
 plugins {
     id("com.android.application")
     id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
 android {
     namespace = "com.example.linguavibe"
-    // Устанавливаем 36, чтобы соответствовать самым свежим плагинам
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -16,16 +14,14 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Возвращаем старый формат, который не вызывает ошибок компиляции
     kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
+        jvmTarget = "17"
     }
 
     defaultConfig {
         applicationId = "com.example.linguavibe"
-
-        // Форсируем 26, игнорируя то, что передает flutter-плагин
         minSdk = 26
-
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -33,9 +29,15 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            
+            isMinifyEnabled = true
+            isShrinkResources = false
+            
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
