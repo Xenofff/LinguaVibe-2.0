@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/screens/premium/yookassa_payment_stub_screen.dart';
+import 'package:linguavibe/services/payment_service.dart';
 
 const String _iosPremiumProductId = 'com.linguavibe.premium_monthly';
 
@@ -20,7 +21,9 @@ class PremiumScreen extends StatefulWidget {
 class _PremiumScreenState extends State<PremiumScreen> {
   StreamSubscription<List<PurchaseDetails>>? _purchaseSub;
   bool _iosStoreLoading = false;
+  bool _androidPayLoading = false;
   String? _iosStoreMessage;
+  String? _androidPayMessage;
 
   @override
   void initState() {
@@ -142,13 +145,72 @@ class _PremiumScreenState extends State<PremiumScreen> {
     }
   }
 
-  void _androidPayStub() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Оплата временно недоступна, скоро откроем'),
-      ),
-    );
+  Future<void> _androidPay() async {
+    setState(() {
+      _androidPayLoading = true;
+      _androidPayMessage = null;
+    });
+
+    try {
+      final app = context.read<AppProvider>();
+      final userId = await app.subscriptionService.getOrCreateUserId();
+      final payment = await PaymentService.createPayment(userId: userId);
+
+      if (!mounted) return;
+
+      final paymentCompleted = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => YooKassaPaymentStubScreen(
+            confirmationUrl: payment.confirmationUrl,
+          ),
+        ),
+      );
+
+      if (!mounted) return;
+
+      if (paymentCompleted == true) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Оплата'),
+            content: const Text(
+              'Оплата обрабатывается, статус обновится автоматически',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Понятно'),
+              ),
+            ],
+          ),
+        );
+
+        final refreshedUserId =
+            await app.subscriptionService.getOrCreateUserId();
+        await app.subscriptionService.checkPremiumFromServer(refreshedUserId);
+        final premium = await app.subscriptionService.isPremium;
+        if (premium) {
+          await app.setPremium(true);
+        }
+        if (mounted && app.isPremium) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Премиум активирован'),
+              backgroundColor: Color(0xFF43E97B),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _androidPayMessage = '$e');
+      }
+    } finally {
+      if (mounted) setState(() => _androidPayLoading = false);
+    }
   }
+
+  bool get _payLoading => _iosStoreLoading || _androidPayLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -159,20 +221,6 @@ class _PremiumScreenState extends State<PremiumScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Премиум'),
-        actions: [
-          if (!isIos)
-            IconButton(
-              tooltip: 'Тест: страница оплаты (WebView)',
-              icon: const Icon(Icons.open_in_browser),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const YooKassaPaymentStubScreen(),
-                  ),
-                );
-              },
-            ),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(24),
@@ -256,20 +304,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),
-          ] else ...[
-            Text(
-              'Оплата через платёжного партнёра (настройка в разработке).',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
+          ] else
             const SizedBox(height: 24),
-          ],
           FilledButton(
-            onPressed: _iosStoreLoading
-                ? null
-                : (isIos ? _iosBuy : _androidPayStub),
+            onPressed: _payLoading ? null : (isIos ? _iosBuy : _androidPay),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(vertical: 16),
             ),
@@ -279,20 +317,20 @@ class _PremiumScreenState extends State<PremiumScreen> {
             const SizedBox(height: 16),
             Center(
               child: TextButton(
-                onPressed: _iosStoreLoading ? null : _iosRestore,
+                onPressed: _payLoading ? null : _iosRestore,
                 child: const Text('Восстановить покупку'),
               ),
             ),
           ],
-          if (_iosStoreMessage != null) ...[
+          if (_iosStoreMessage != null || _androidPayMessage != null) ...[
             const SizedBox(height: 16),
             Text(
-              _iosStoreMessage!,
+              _iosStoreMessage ?? _androidPayMessage!,
               style: theme.textTheme.bodySmall?.copyWith(color: Colors.orange),
               textAlign: TextAlign.center,
             ),
           ],
-          if (_iosStoreLoading) ...[
+          if (_payLoading) ...[
             const SizedBox(height: 24),
             const Center(child: CircularProgressIndicator()),
           ],

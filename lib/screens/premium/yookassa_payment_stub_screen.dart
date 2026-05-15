@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
-/// Заглушка WebView под будущую оплату через ЮКассу (Android).
-/// URL заменим при подключении кассы.
+/// WebView checkout for YooKassa redirect flow (Android).
 class YooKassaPaymentStubScreen extends StatefulWidget {
-  const YooKassaPaymentStubScreen({super.key});
+  const YooKassaPaymentStubScreen({
+    super.key,
+    required this.confirmationUrl,
+  });
 
-  /// Плейсхолдер; точный checkout настроим позже.
-  static final Uri stubCheckoutUri = Uri.parse('https://yookassa.ru/');
+  final String confirmationUrl;
+
+  static const String paymentSuccessScheme = 'linguavibe://payment-success';
 
   @override
   State<YooKassaPaymentStubScreen> createState() =>
@@ -16,13 +19,38 @@ class YooKassaPaymentStubScreen extends StatefulWidget {
 
 class _YooKassaPaymentStubScreenState extends State<YooKassaPaymentStubScreen> {
   late final WebViewController _controller;
+  bool _handledSuccess = false;
 
   @override
   void initState() {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..loadRequest(YooKassaPaymentStubScreen.stubCheckoutUri);
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (request) {
+            if (request.url.startsWith(YooKassaPaymentStubScreen.paymentSuccessScheme)) {
+              _completePayment();
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
+          onUrlChange: (change) {
+            final url = change.url;
+            if (url != null &&
+                url.startsWith(YooKassaPaymentStubScreen.paymentSuccessScheme)) {
+              _completePayment();
+            }
+          },
+        ),
+      )
+      ..loadRequest(Uri.parse(widget.confirmationUrl));
+  }
+
+  void _completePayment() {
+    if (_handledSuccess || !mounted) return;
+    _handledSuccess = true;
+    Navigator.of(context).pop(true);
   }
 
   @override
