@@ -9,45 +9,67 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
   cupertino_icons: ^1.0.6
   http: ^1.1.0
   html: ^0.15.6
+
+  # Database
   isar: ^3.1.0+1
   isar_flutter_libs: ^3.1.0+1
-  flutter_tts: ^3.8.5
+
+  # State management
   provider: ^6.1.1
-  flutter_secure_storage: ^9.0.0
-  path_provider: ^2.1.1
+
+  # Storage
+  flutter_secure_storage: ^10.2.0
   shared_preferences: ^2.2.2
-  share_plus: ^10.0.2
-  file_picker: ^8.1.2
+  path_provider: ^2.1.1
+
+  # TTS
+  flutter_tts: ^4.2.5
+
+  # Sharing / files
+  share_plus: ^10.1.4
+  file_picker: ^8.3.7
+
+  # JSON
   json_annotation: ^4.8.1
+
+  # UI
   shimmer: ^3.0.0
-  google_fonts: ^6.1.0
+  google_fonts: ^8.1.0
+
+  # Purchases / web
   in_app_purchase: ^3.2.0
   webview_flutter: ^4.10.0
+
+  # Utils
   uuid: ^4.5.1
   url_launcher: ^6.3.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.1
+
+  flutter_lints: ^6.0.0
+
+  # Isar / codegen
   isar_generator: ^3.1.0+1
-  build_runner: ^2.4.7
-  json_serializable: ^6.7.1
-  flutter_launcher_icons: ^0.13.1 # Добавлено для генерации иконок
+  build_runner: ^2.4.13
+  json_serializable: ^6.8.0
+
+  # Icons
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
 
-  # Добавляем папку с иконкой в ресурсы, чтобы проект её "видел"
   assets:
     - assets/icon/app_icon.png
 
-# Настройки генератора иконок
 flutter_launcher_icons:
   ios: true
   android: true
   image_path: "assets/icon/app_icon.png"
-  remove_alpha_ios: true # Убирает прозрачность для соответствия правилам App Store
+  remove_alpha_ios: true
