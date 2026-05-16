@@ -22,6 +22,7 @@ class AppProvider with ChangeNotifier {
   String _tileStyle = 'gradient';
   bool _isLoading = false;
   bool _isPremium = false;
+  DateTime? _subscriptionExpiresAt;
 
   String get apiKey => _apiKey;
   String get themeMode => _themeMode;
@@ -32,6 +33,7 @@ class AppProvider with ChangeNotifier {
   String get tileStyle => _tileStyle;
   bool get isLoading => _isLoading;
   bool get isPremium => _isPremium;
+  DateTime? get subscriptionExpiresAt => _subscriptionExpiresAt;
   GrokApiService get grokApiService => _grokApiService;
 
   // Проверка наличия ключа для UI
@@ -55,6 +57,8 @@ class AppProvider with ChangeNotifier {
     final userId = await subscriptionService.getOrCreateUserId();
     await subscriptionService.checkPremiumFromServer(userId);
     _isPremium = await _storageService.getIsPremium();
+    _subscriptionExpiresAt =
+        await subscriptionService.getSubscriptionExpiryDate();
 
     notifyListeners();
   }
@@ -69,6 +73,18 @@ class AppProvider with ChangeNotifier {
   Future<void> setPremium(bool value) async {
     _isPremium = value;
     await subscriptionService.setPremium(value);
+    if (!value) {
+      _subscriptionExpiresAt = null;
+    }
+    notifyListeners();
+  }
+
+  Future<void> refreshSubscriptionFromServer() async {
+    final userId = await subscriptionService.getOrCreateUserId();
+    await subscriptionService.checkPremiumFromServer(userId);
+    _isPremium = await _storageService.getIsPremium();
+    _subscriptionExpiresAt =
+        await subscriptionService.getSubscriptionExpiryDate();
     notifyListeners();
   }
 

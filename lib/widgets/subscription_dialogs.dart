@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/screens/premium/premium_screen.dart';
 
 enum SubscriptionLimitKind { translation, parsing }
@@ -149,12 +151,64 @@ Future<void> showPremiumWelcomeDialog(BuildContext context) {
   );
 }
 
+Widget? buildPremiumExpiryBanner(BuildContext context, DateTime? expiresAt) {
+  if (expiresAt == null) return null;
+
+  final daysLeft = expiresAt.difference(DateTime.now()).inDays;
+  if (daysLeft < 0) return null;
+
+  final theme = Theme.of(context);
+
+  if (daysLeft == 0) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF6C63FF).withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        '📅 Подписка истекает сегодня',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+        ),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+
+  return Container(
+    width: double.infinity,
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(
+      color: const Color(0xFF6C63FF).withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text.rich(
+      TextSpan(
+        style: theme.textTheme.bodyMedium,
+        children: [
+          const TextSpan(text: '📅 Подписка активна ещё '),
+          TextSpan(
+            text: '$daysLeft',
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const TextSpan(text: ' дней'),
+        ],
+      ),
+      textAlign: TextAlign.center,
+    ),
+  );
+}
+
 Future<void> showPremiumActiveDialog(BuildContext context) {
   return showDialog<void>(
     context: context,
     builder: (ctx) {
       final theme = Theme.of(ctx);
       final scheme = theme.colorScheme;
+      final expiresAt = ctx.read<AppProvider>().subscriptionExpiresAt;
+      final expiryBanner = buildPremiumExpiryBanner(ctx, expiresAt);
 
       return Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -192,6 +246,10 @@ Future<void> showPremiumActiveDialog(BuildContext context) {
                 ),
                 textAlign: TextAlign.center,
               ),
+              if (expiryBanner != null) ...[
+                const SizedBox(height: 16),
+                expiryBanner,
+              ],
               const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,

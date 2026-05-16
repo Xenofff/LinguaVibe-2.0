@@ -12,6 +12,7 @@ class StorageService {
   static const _lastActivityDayKey = 'last_activity_day'; // yyyy-mm-dd
   static const _tileStyleKey = 'tile_style'; // gradient | monochrome
   static const _isPremiumKey = 'subscription_is_premium';
+  static const _subscriptionExpiresAtKey = 'subscription_expires_at';
   static const _usageDayKey = 'subscription_usage_day'; // yyyy-mm-dd
   static const _translationsTodayKey = 'subscription_translations_today';
   static const _parsingsTodayKey = 'subscription_parsings_today';
@@ -121,6 +122,25 @@ class StorageService {
   Future<void> setIsPremium(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_isPremiumKey, value);
+  }
+
+  Future<DateTime?> getSubscriptionExpiresAt() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_subscriptionExpiresAtKey);
+    if (raw == null || raw.isEmpty) return null;
+    return DateTime.tryParse(raw);
+  }
+
+  Future<void> setSubscriptionExpiresAt(DateTime? expiresAt) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (expiresAt == null) {
+      await prefs.remove(_subscriptionExpiresAtKey);
+      return;
+    }
+    await prefs.setString(
+      _subscriptionExpiresAtKey,
+      expiresAt.toUtc().toIso8601String(),
+    );
   }
 
   /// Resets daily counters when the calendar day changes (local midnight rollover).

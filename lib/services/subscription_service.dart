@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -18,7 +19,16 @@ class SubscriptionService {
 
   Future<bool> get isPremium => _storage.getIsPremium();
 
-  Future<void> setPremium(bool value) => _storage.setIsPremium(value);
+  Future<void> setPremium(bool value) async {
+    await _storage.setIsPremium(value);
+    if (!value) {
+      await _storage.setSubscriptionExpiresAt(null);
+    }
+  }
+
+  /// Дата окончания подписки из локального хранилища (обновляется с сервера).
+  Future<DateTime?> getSubscriptionExpiryDate() =>
+      _storage.getSubscriptionExpiresAt();
 
   /// Custom Groq key removes limits (same as premium for quotas).
   bool hasCustomApiKey(String apiKeyTrimmed) => apiKeyTrimmed.isNotEmpty;
@@ -43,18 +53,33 @@ class SubscriptionService {
   Future<void> checkPremiumFromServer(String userId) async {
     try {
       final uri = Uri.parse('${ServerConfig.baseUrl}/api/subscription/$userId');
-      final response = await http
-          .get(
-            uri,
-            headers: {'X-App-Key': ServerConfig.appSecretKey},
-          )
-          .timeout(const Duration(seconds: 15));
+      http.Response? response;
+      try {
+        response = await http
+            .get(
+              uri,
+              headers: {'X-App-Key': ServerConfig.appSecretKey},
+            )
+            .timeout(const Duration(seconds: 3));
+      } on TimeoutException {
+        return;
+      }
 
-      if (response.statusCode == 200) {
-        final data =
-            jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-        final isPremium = data['isPremium'] == true;
-        await setPremium(isPremium);
+      if (response.statusCode != 200) return;
+
+      final data =
+          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+      final isPremium = data['isPremium'] == true;
+      await _storage.setIsPremium(isPremium);
+
+      final expiresRaw = data['expiresAt'];
+      if (expiresRaw != null && expiresRaw.toString().isNotEmpty) {
+        final parsed = DateTime.tryParse(expiresRaw.toString());
+        if (parsed != null) {
+          await _storage.setSubscriptionExpiresAt(parsed);
+        }
+      } else if (!isPremium) {
+        await _storage.setSubscriptionExpiresAt(null);
       }
     } catch (_) {
       // Keep local premium flag if server is unreachable.

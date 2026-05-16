@@ -181,15 +181,9 @@ class _PremiumScreenState extends State<PremiumScreen> {
           ),
         );
 
-        final refreshedUserId =
-            await app.subscriptionService.getOrCreateUserId();
-        await app.subscriptionService.checkPremiumFromServer(refreshedUserId);
-        final premium = await app.subscriptionService.isPremium;
-        if (premium) {
-          await app.setPremium(true);
-          if (mounted) {
-            await showPremiumWelcomeDialog(context);
-          }
+        await app.refreshSubscriptionFromServer();
+        if (mounted && app.isPremium) {
+          await showPremiumWelcomeDialog(context);
         }
       }
     } catch (e) {
