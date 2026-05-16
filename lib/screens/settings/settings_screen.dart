@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:linguavibe/config/server_config.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
@@ -37,6 +40,102 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void dispose() {
     _apiKeyController.dispose();
     super.dispose();
+  }
+
+  Future<void> _showSupportDialog() async {
+    final app = context.read<AppProvider>();
+    final userId = await app.subscriptionService.getOrCreateUserId();
+    if (!mounted) return;
+
+    final theme = Theme.of(context);
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog( // Используем чистый Dialog для кастомной разметки
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Поддержка',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center, // Центрируем заголовок для красоты
+              ),
+              const SizedBox(height: 16),
+              Text(
+                'Ваш ID:',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Material(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(10),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () async {
+                    await Clipboard.setData(ClipboardData(text: userId));
+                    if (!dialogContext.mounted) return;
+                    ScaffoldMessenger.of(dialogContext).showSnackBar(
+                      const SnackBar(content: Text('ID скопирован')),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    child: SelectableText(
+                      userId,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontFamily: 'monospace',
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24), // Отступ перед кнопками
+              
+              // Ряд с симметричными кнопками строго по центру
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Закрыть'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () async {
+                        final uri = Uri.parse(ServerConfig.supportTelegramUrl);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                        } else if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            const SnackBar(content: Text('Не удалось открыть Telegram')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.telegram, size: 18),
+                      label: const Text('Написать'), // Укоротил текст, чтобы 100% влезло в кнопку
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _saveApiKey() async {
@@ -165,6 +264,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: 'Резервная копия',
             children: [
               _buildBackupButtons(),
+            ],
+          ),
+          const SizedBox(height: 24),
+          _buildSection(
+            title: 'Поддержка',
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: _showSupportDialog,
+                  icon: const Icon(Icons.support_agent_outlined),
+                  label: const Text('Связаться с поддержкой'),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 32),

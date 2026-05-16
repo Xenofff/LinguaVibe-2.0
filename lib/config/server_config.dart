@@ -2,7 +2,12 @@
 class ServerConfig {
   ServerConfig._();
 
-  static const String baseUrl = 'https://orthophyric-diphtheritically-aimee.ngrok-free.dev';
+  static const String baseUrl = 'https://api.gidcam.online';
   static const String groqProxyUrl = '$baseUrl/api/groq';
   static const String appSecretKey = 'linguavibe_prod_x7k2m9q4w';
+
+  static const String supportTelegramUrl = String.fromEnvironment(
+    'SUPPORT_TG_URL',
+    defaultValue: 'https://t.me/Lingua_support',
+  );
 }

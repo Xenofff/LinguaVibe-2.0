@@ -492,7 +492,7 @@ class _WordDetailSheet extends StatelessWidget {
             child: ElevatedButton.icon(
               onPressed: isProper ? null : onSave,
               icon: const Icon(Icons.add),
-              label: const Text('+ Добавить в словарь'),
+              label: const Text('Добавить в словарь'),
             ),
           ),
           const SizedBox(height: 16),

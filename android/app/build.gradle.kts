@@ -45,3 +45,16 @@ android {
 flutter {
     source = "../.."
 }
+
+subprojects {
+    afterEvaluate {
+        if (plugins.hasPlugin("com.android.application") || plugins.hasPlugin("com.android.library")) {
+            extensions.findByType<com.android.build.api.dsl.ApplicationExtension>()?.apply {
+                compileSdk = 36
+            }
+            extensions.findByType<com.android.build.api.dsl.LibraryExtension>()?.apply {
+                compileSdk = 36
+            }
+        }
+    }
+}
