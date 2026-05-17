@@ -1,4 +1,4 @@
-package com.example.linguavibe
+package com.xenoff.linguavibe
 
 import io.flutter.embedding.android.FlutterActivity
 

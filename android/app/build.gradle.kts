@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.linguavibe"
+    namespace = "com.xenoff.linguavibe"
     compileSdk = 36
     ndkVersion = flutter.ndkVersion
 
@@ -20,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.linguavibe"
+        applicationId = "com.xenoff.linguavibe"
         minSdk = 26
         targetSdk = 36
         versionCode = flutter.versionCode
