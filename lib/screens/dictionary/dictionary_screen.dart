@@ -6,6 +6,7 @@ import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/utils/learning_language.dart';
+import 'package:linguavibe/widgets/tts_setup_dialog.dart';
 
 class DictionaryScreen extends StatefulWidget {
   const DictionaryScreen({super.key});
@@ -160,10 +161,15 @@ class _DictionaryScreenState extends State<DictionaryScreen> {
               children: [
                 IconButton(
                   icon: const Icon(Icons.volume_up, size: 20),
-                  onPressed: () => _tts.speak(
-                    word.lemma,
-                    languageCode:
-                        context.read<AppProvider>().learningLanguage.ttsLocale,
+                  onPressed: () => speakWithTtsCheck(
+                    context,
+                    () => _tts.speak(
+                      word.lemma,
+                      languageCode: context
+                          .read<AppProvider>()
+                          .learningLanguage
+                          .ttsLocale,
+                    ),
                   ),
                 ),
                 IconButton(

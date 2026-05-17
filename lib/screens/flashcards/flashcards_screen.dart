@@ -8,6 +8,7 @@ import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/services/tts_service.dart';
 import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/utils/learning_language.dart';
+import 'package:linguavibe/widgets/tts_setup_dialog.dart';
 
 class FlashcardsScreen extends StatefulWidget {
   const FlashcardsScreen({super.key});
@@ -335,10 +336,15 @@ class _FlashcardsScreenState extends State<FlashcardsScreen>
                   const SizedBox(height: 8),
                   IconButton(
                     icon: const Icon(Icons.volume_up),
-                    onPressed: () => _tts.speak(
-                      title,
-                      languageCode:
-                          context.read<AppProvider>().learningLanguage.ttsLocale,
+                    onPressed: () => speakWithTtsCheck(
+                      context,
+                      () => _tts.speak(
+                        title,
+                        languageCode: context
+                            .read<AppProvider>()
+                            .learningLanguage
+                            .ttsLocale,
+                      ),
                     ),
                     color: theme.colorScheme.primary,
                   ),

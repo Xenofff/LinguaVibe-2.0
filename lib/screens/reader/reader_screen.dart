@@ -8,6 +8,7 @@ import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/models/grok_translation_response.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 import 'package:linguavibe/services/subscription_exceptions.dart';
+import 'package:linguavibe/widgets/tts_setup_dialog.dart';
 import 'package:linguavibe/widgets/subscription_dialogs.dart';
 
 class ReaderScreen extends StatefulWidget {
@@ -161,9 +162,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
             await context.read<AppProvider>().recordStudyActivity();
           },
-          onSpeak: () => _tts.speak(
-            word,
-            languageCode: context.read<AppProvider>().learningLanguage.ttsLocale,
+          onSpeak: () => speakWithTtsCheck(
+            context,
+            () => _tts.speak(
+              word,
+              languageCode:
+                  context.read<AppProvider>().learningLanguage.ttsLocale,
+            ),
           ),
         );
       },

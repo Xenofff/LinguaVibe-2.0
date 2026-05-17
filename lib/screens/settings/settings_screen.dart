@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:linguavibe/config/server_config.dart';
+import 'package:linguavibe/utils/telegram_launcher.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:isar/isar.dart';
 import 'package:path_provider/path_provider.dart';
@@ -115,16 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: FilledButton.icon(
-                      onPressed: () async {
-                        final uri = Uri.parse(ServerConfig.supportTelegramUrl);
-                        if (await canLaunchUrl(uri)) {
-                          await launchUrl(uri, mode: LaunchMode.externalApplication);
-                        } else if (dialogContext.mounted) {
-                          ScaffoldMessenger.of(dialogContext).showSnackBar(
-                            const SnackBar(content: Text('Не удалось открыть Telegram')),
-                          );
-                        }
-                      },
+                      onPressed: () => launchTelegramSupport(dialogContext),
                       icon: const Icon(Icons.telegram, size: 18),
                       label: const Text('Написать'), // Укоротил текст, чтобы 100% влезло в кнопку
                     ),

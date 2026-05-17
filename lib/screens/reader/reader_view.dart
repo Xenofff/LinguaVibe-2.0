@@ -10,6 +10,7 @@ import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/utils/learning_language.dart';
 import 'package:linguavibe/services/subscription_exceptions.dart';
 import 'package:linguavibe/widgets/subscription_dialogs.dart';
+import 'package:linguavibe/widgets/tts_setup_dialog.dart';
 
 class ReaderView extends StatefulWidget {
   final ReadingText readingText;
@@ -275,9 +276,13 @@ class _ReaderViewState extends State<ReaderView> {
             );
             await app.recordStudyActivity();
           },
-          onSpeak: () => _tts.speak(
-            word,
-            languageCode: context.read<AppProvider>().learningLanguage.ttsLocale,
+          onSpeak: () => speakWithTtsCheck(
+            context,
+            () => _tts.speak(
+              word,
+              languageCode:
+                  context.read<AppProvider>().learningLanguage.ttsLocale,
+            ),
           ),
         );
       },
