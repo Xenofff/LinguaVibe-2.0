@@ -431,7 +431,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               Icon(Icons.auto_awesome, color: theme.colorScheme.primary),
               const SizedBox(width: 8),
               Text(
-                'Linguavibe v1.0.0',
+                'Linguavibe v1.0.2',
                 style: theme.textTheme.titleMedium
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
