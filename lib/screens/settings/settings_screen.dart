@@ -14,6 +14,7 @@ import 'package:linguavibe/providers/app_provider.dart';
 import 'package:linguavibe/services/database_service.dart';
 import 'package:linguavibe/models/word_model.dart';
 import 'package:linguavibe/models/reading_text.dart';
+import 'package:linguavibe/widgets/backup_premium_dialog.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -253,7 +254,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSection(
             title: 'Резервная копия',
             children: [
-              _buildBackupButtons(),
+              _buildBackupButtons(appProvider),
             ],
           ),
           const SizedBox(height: 24),
@@ -493,26 +494,79 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _buildBackupButtons() {
+  Widget _buildBackupButtons(AppProvider appProvider) {
     final theme = Theme.of(context);
+    final isPremium = appProvider.isPremium;
+    final dimmed = !isPremium;
+
+    Widget wrapDimmed(Widget child) {
+      if (!dimmed) return child;
+      return Opacity(opacity: 0.58, child: child);
+    }
 
     return Column(
       children: [
-        SizedBox(
-          width: double.infinity,
-          child: FilledButton.icon(
-            onPressed: _backupBusy ? null : _exportBackup,
-            icon: const Icon(Icons.upload_file),
-            label: const Text('Экспортировать данные'),
+        wrapDimmed(
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _backupBusy ? null : _exportBackup,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.upload_file, size: 20),
+                  const SizedBox(width: 8),
+                  const Flexible(
+                    child: Text(
+                      'Экспортировать данные',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (dimmed) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 18,
+                      color: theme.colorScheme.onPrimary.withValues(alpha: 0.95),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: _backupBusy ? null : _importBackup,
-            icon: const Icon(Icons.download),
-            label: const Text('Импортировать данные'),
+        wrapDimmed(
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: _backupBusy ? null : _importBackup,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.download,
+                    size: 20,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(width: 8),
+                  const Flexible(
+                    child: Text(
+                      'Импортировать данные',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (dimmed) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.workspace_premium_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary.withValues(alpha: 0.85),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 8),
@@ -520,11 +574,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
           'Экспорт/импорт слов и текстов в JSON. При импорте дубликаты слов (по lemma) заменяются, тексты (по title+content) пропускаются.',
           style: theme.textTheme.bodySmall,
         ),
+        if (dimmed)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Резервное копирование — функция Premium.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary.withValues(alpha: 0.85),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
       ],
     );
   }
 
   Future<void> _exportBackup() async {
+    final app = context.read<AppProvider>();
+    if (!app.isPremium) {
+      await showBackupPremiumRequiredDialog(context);
+      return;
+    }
+
     setState(() => _backupBusy = true);
     try {
       final db = await DatabaseService.getInstance();
@@ -561,6 +632,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _importBackup() async {
+    final app = context.read<AppProvider>();
+    if (!app.isPremium) {
+      await showBackupPremiumRequiredDialog(context);
+      return;
+    }
+
     setState(() => _backupBusy = true);
     try {
       final result = await FilePicker.platform.pickFiles(

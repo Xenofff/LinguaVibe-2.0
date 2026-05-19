@@ -105,7 +105,7 @@ The headword is in $L. Return Russian "translation" in dictionary/lemma form (in
     }
 
     try {
-      const String modelId = 'llama-3.3-70b-versatile';
+      const String modelId = 'llama-3.1-8b-instant';
       final L = learningLanguage.groqEnglishName;
 
       final prompt = '''Tapped word: '$word'
