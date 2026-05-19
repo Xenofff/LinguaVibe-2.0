@@ -88,11 +88,23 @@ lib/
 # Установка зависимостей
 flutter pub get
 
+# Секрет для API (скопируйте шаблон и укажите ключ сервера)
+cp .env.example .env
+
 # Генерация кода для Isar
 dart run build_runner build
 
-# Запуск на iOS симуляторе
-flutter run -d "iPhone 15"
+# Запуск на iOS симуляторе (ключ из .env)
+source .env && flutter run -d "iPhone 15" --dart-define=APP_SECRET_KEY=$APP_SECRET_KEY
+```
+
+### Сборка релиза
+
+Скрипт `build.sh` передаёт `APP_SECRET_KEY` через `--dart-define` (ключ не хранится в коде):
+
+```bash
+chmod +x build.sh
+./build.sh
 ```
 
 Для запуска на физическом устройстве:

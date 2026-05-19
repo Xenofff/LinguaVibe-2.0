@@ -12,6 +12,15 @@ class YooKassaPaymentStubScreen extends StatefulWidget {
 
   static const String paymentSuccessScheme = 'linguavibe://payment-success';
 
+  static const List<String> _allowedHosts = [
+    'yookassa.ru',
+    'www.yookassa.ru',
+    'm.yookassa.ru',
+    'yandex.ru',
+    'www.yandex.ru',
+    'money.yandex.ru',
+  ];
+
   @override
   State<YooKassaPaymentStubScreen> createState() =>
       _YooKassaPaymentStubScreenState();
@@ -21,6 +30,26 @@ class _YooKassaPaymentStubScreenState extends State<YooKassaPaymentStubScreen> {
   late final WebViewController _controller;
   bool _handledSuccess = false;
 
+  NavigationDecision _onNavigationRequest(NavigationRequest request) {
+    final uri = Uri.tryParse(request.url);
+    if (uri == null) return NavigationDecision.prevent;
+
+    if (uri.scheme == 'linguavibe') {
+      if (request.url.startsWith(YooKassaPaymentStubScreen.paymentSuccessScheme)) {
+        _completePayment();
+        return NavigationDecision.prevent;
+      }
+      return NavigationDecision.navigate;
+    }
+
+    if (uri.scheme == 'https' &&
+        YooKassaPaymentStubScreen._allowedHosts.contains(uri.host)) {
+      return NavigationDecision.navigate;
+    }
+
+    return NavigationDecision.prevent;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -28,13 +57,7 @@ class _YooKassaPaymentStubScreenState extends State<YooKassaPaymentStubScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
-          onNavigationRequest: (request) {
-            if (request.url.startsWith(YooKassaPaymentStubScreen.paymentSuccessScheme)) {
-              _completePayment();
-              return NavigationDecision.prevent;
-            }
-            return NavigationDecision.navigate;
-          },
+          onNavigationRequest: _onNavigationRequest,
           onUrlChange: (change) {
             final url = change.url;
             if (url != null &&

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:linguavibe/config/server_config.dart';
@@ -68,26 +69,41 @@ The headword is in $L. Return Russian "translation" in dictionary/lemma form (in
 ''';
   }
 
+  Future<http.Response> _postWithTimeout(
+    Uri uri,
+    Map<String, String> headers,
+    String body,
+  ) {
+    return http
+        .post(uri, headers: headers, body: body)
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () => throw TimeoutException('Groq API request timed out'),
+        );
+  }
+
   /// Direct Groq if user key is set; otherwise linguaserver proxy with X-App-Key.
   Future<http.Response> _postChatCompletion(Map<String, dynamic> body) async {
+    final encodedBody = jsonEncode(body);
+
     if (hasCustomApiKey) {
-      return http.post(
+      return _postWithTimeout(
         Uri.parse(_groqDirectUrl),
-        headers: {
+        {
           'Content-Type': 'application/json; charset=utf-8',
           'Authorization': 'Bearer $_apiKey',
         },
-        body: jsonEncode(body),
+        encodedBody,
       );
     }
 
-    return http.post(
+    return _postWithTimeout(
       Uri.parse(ServerConfig.groqProxyUrl),
-      headers: {
+      {
         'Content-Type': 'application/json; charset=utf-8',
         'X-App-Key': ServerConfig.appSecretKey,
       },
-      body: jsonEncode(body),
+      encodedBody,
     );
   }
 

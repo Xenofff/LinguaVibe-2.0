@@ -61,14 +61,37 @@ class WebParserService {
     }
   }
 
-  /// Validates if the URL has a proper format
+  /// Validates URL and blocks SSRF targets (localhost, private networks, metadata).
   bool _isValidUrl(String url) {
-    try {
-      final uri = Uri.parse(url);
-      return uri.isAbsolute && (uri.scheme == 'http' || uri.scheme == 'https');
-    } catch (_) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.isAbsolute) return false;
+    if (uri.scheme != 'http' && uri.scheme != 'https') return false;
+
+    final host = uri.host.toLowerCase();
+    if (host.isEmpty) return false;
+
+    if (host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '0.0.0.0' ||
+        host == '::1') {
       return false;
     }
+
+    if (host.startsWith('10.')) return false;
+    if (host.startsWith('192.168.')) return false;
+    if (host.startsWith('172.16.') ||
+        host.startsWith('172.17.') ||
+        host.startsWith('172.18.') ||
+        host.startsWith('172.19.') ||
+        host.startsWith('172.2') ||
+        host.startsWith('172.30.') ||
+        host.startsWith('172.31.')) {
+      return false;
+    }
+
+    if (host == '169.254.169.254') return false;
+
+    return true;
   }
 
   /// Extracts title from h1 or title tag
